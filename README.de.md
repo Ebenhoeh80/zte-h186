@@ -135,3 +135,11 @@ Wenn sie dir Zeit oder Ärger erspart, hilft eine kleine freiwillige Spende, das
 </a>
 
 </div>
+
+## Unterstützung
+
+Wenn dieses Projekt dir Zeit erspart oder hilft, kannst du die Weiterentwicklung unterstützen:
+
+- [Als GitHub-Sponsor unterstützen](https://github.com/sponsors/Ebenhoeh80)
+- [Über PayPal spenden](https://www.paypal.com/pool/9p84qTHCFr?sr=wccr)
+- [Buy me a Coffee](https://buymeacoffee.com/daneben)
