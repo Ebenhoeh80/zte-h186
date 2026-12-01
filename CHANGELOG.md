@@ -1,5 +1,7 @@
 # Changelog
 
+[English](CHANGELOG.md) · [Deutsch](CHANGELOG.de.md)
+
 All notable changes to the ZTE H186 Home Assistant Integration will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
