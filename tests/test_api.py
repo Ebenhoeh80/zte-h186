@@ -478,6 +478,36 @@ class ApiErrorPathTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ZteH186AuthError):
             await _client(mock_session).async_login()
 
+    async def test_unauthorized_session_is_logged_off(self):
+        """A session that got a SID but no authorization is logged off before the auth error."""
+        mock_session = MagicMock()
+        mock_session.get.side_effect = [
+            _Resp(200, SAMPLE_LOGIN_HTML),
+            _Resp(200, "12345678"),
+            _Resp(200, "<html>login form</html>"),
+        ]
+        mock_session.post.side_effect = [_Resp(200, "", sid="sid_x"), _Resp(200, "")]
+        with self.assertRaises(ZteH186AuthError):
+            await _client(mock_session).async_login()
+        logout = mock_session.post.call_args_list[-1]
+        self.assertEqual(logout.kwargs["data"]["IF_LogOff"], "1")
+        self.assertIn("SID=sid_x", logout.kwargs["headers"]["Cookie"])
+
+    async def test_failing_logout_keeps_the_auth_error(self):
+        """An error while logging off does not replace the authorization failure."""
+        mock_session = MagicMock()
+        mock_session.get.side_effect = [
+            _Resp(200, SAMPLE_LOGIN_HTML),
+            _Resp(200, "12345678"),
+            _Resp(200, "<html>login form</html>"),
+        ]
+        mock_session.post.side_effect = [
+            _Resp(200, "", sid="sid_x"),
+            aiohttp.ClientError("boom"),
+        ]
+        with self.assertRaises(ZteH186AuthError):
+            await _client(mock_session).async_login()
+
     async def test_missing_required_fields_when_up(self):
         """Status=Up but missing rate fields gives unknown values and one warning, no error."""
         xml = (
