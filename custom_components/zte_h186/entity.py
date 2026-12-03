@@ -34,19 +34,21 @@ class ZteH186Entity(CoordinatorEntity[ZteH186DataUpdateCoordinator]):
         key = identity_key(entry.entry_id, entry.data)
         self._attr_unique_id = f"{key}_{description.key}"
         info = coordinator.device_info
-        device_info = DeviceInfo(
+        # What is not known right now (the modem did not answer at setup) is left out, so a value
+        # that the registry has stays. DeviceInfo is a dataclass in current Home Assistant, so the
+        # optional fields are passed as keyword arguments instead of being set as dict items.
+        optional: dict[str, str] = {}
+        if serial := entry.data.get(CONF_SERIAL):
+            optional["serial_number"] = serial
+        if info and info.hardware_version:
+            optional["hw_version"] = info.hardware_version
+        if info and info.software_version:
+            optional["sw_version"] = info.software_version
+        self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, key)},
             manufacturer=MANUFACTURER,
             model=(info.model if info else None) or MODEL,
             name="ZTE H186",
             configuration_url=coordinator.client.base_url,
+            **optional,
         )
-        # What is not known right now (the modem did not answer at setup) is left out, so a value
-        # that the registry has stays.
-        if serial := entry.data.get(CONF_SERIAL):
-            device_info["serial_number"] = serial
-        if info and info.hardware_version:
-            device_info["hw_version"] = info.hardware_version
-        if info and info.software_version:
-            device_info["sw_version"] = info.software_version
-        self._attr_device_info = device_info
