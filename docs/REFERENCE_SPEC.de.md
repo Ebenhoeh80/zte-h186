@@ -24,7 +24,7 @@
 | **Home Assistant** | Mindestversion `2025.8.0` (`hacs.json`). Abhängigkeiten: das mit Home Assistant gelieferte `aiohttp` und `yarl`; `requirements` im Manifest ist leer (`manifest.json`, `requirements.txt`). |
 | **Funktionen** | Config Flow (Benutzer, DHCP-Erkennung, Rekonfiguration, Neuanmeldung), Options Flow (Abfrageintervall 15-600 s, Sitzung nach jedem Abruf freigeben), 27 Sensoren, 2 Binärsensoren, 1 Aktualisierungs-Button, Diagnose, vier Sprachen (en, de, fr, es). |
 | **Verhalten** | Nur lesend. Ein Coordinator, eine Abfrage pro Intervall (Standard 60 s). Geräte und Entitäten werden über die **Seriennummer** des Modems identifiziert, nicht über die Adresse (`docs/IDENTITY.md`). |
-| **Reifegrad** | Selbst erklärte Home-Assistant-**Gold**-Stufe (`manifest.json` `quality_scale: gold`, `quality_scale.yaml`). In dieser Prüfung nicht unabhängig verifiziert. Version `1.7.2` veröffentlicht; der Abschnitt Unreleased enthält nur Änderungen am Companion-Dashboard (CHANGELOG). Drei offene Issues: #39, #40, #41 (Abschnitt 15). |
+| **Reifegrad** | Selbst erklärte Home-Assistant-**Gold**-Stufe (`manifest.json` `quality_scale: gold`, `quality_scale.yaml`). In dieser Prüfung nicht unabhängig verifiziert. Version `1.7.2` veröffentlicht; der Abschnitt Unreleased enthält nur Änderungen am Companion-Dashboard (CHANGELOG). Drei offene Issues: #39, #40, #41 (Abschnitt 15); die Korrekturen stehen in den offenen PRs #43 (zu #39) und #44 (zu #41). |
 | **Gesamtnote** | **B-** (Abschnitt 12). |
 
 ## 2. Architektur
@@ -178,7 +178,7 @@ sequenceDiagram
 | D-2 | Ein Coordinator, eine Anfrage pro Abfrage im Normalbetrieb. | Geringe Last für ein kleines eingebettetes Gerät. | `coordinator.py`, `README.md` Data Updates |
 | D-3 | Toleranter Parser: fehlende Werte sind `None`, nie `0`. | Eine Leitung im Training oder Down lässt Messwerte absichtlich weg. | `api.py` `parse_dsl_values`, CHANGELOG 1.3.0 |
 | D-4 | Der Client besitzt seine `aiohttp.ClientSession` mit `CookieJar(unsafe=True, quote_cookie=False)`. | Cookies von IP-Adressen werden mit der Standard-Cookie-Richtlinie abgelehnt. | `api.py` `_get_session`, CHANGELOG 1.0.1 |
-| D-5 | Explizite `SID`-Kopfzeile bei authentifizierten Anfragen; `allow_redirects=False`. | Cookies dürfen nicht an ein Weiterleitungsziel gelangen (CHANGELOG 1.7.1). | `api.py`, `tests/test_redirect_safety.py` |
+| D-5 | Explizite `SID`-Kopfzeile bei authentifizierten Anfragen; `allow_redirects=False` bei E4-E7. Der Logout-POST (E8) ist eine Ausnahme (F-14). | Cookies dürfen nicht an ein Weiterleitungsziel gelangen (CHANGELOG 1.7.1). | `api.py`, `tests/test_redirect_safety.py` |
 | D-6 | Abmelden nach dem Abruf ist optional (`release_session`, Standard aus). | Das Modem erlaubt eine Admin-Sitzung; dauerhaftes Abmelden kostet etwa sechs Anfragen pro Abfrage. | `const.py`, `README.md` Options |
 | D-7 | Neuanmeldung erst nach zwei aufeinanderfolgenden Ablehnungen im Betrieb. | Eine belegte Admin-Sitzung ist die übliche Ursache einer einzelnen Ablehnung. | `coordinator.py` `AUTH_FAILURES_BEFORE_REAUTH` |
 | D-8 | Diagnose verwendet eine Allow-List der DSL-Schlüssel. | Andere Schlüssel können identifizierende Daten enthalten. | `const.py` `DSL_RAW_KEYS`, `diagnostics.py` |
@@ -201,11 +201,11 @@ sequenceDiagram
 ### 3.0 Konventionen
 
 - **Basis-URL:** `http://<host>` (unverschlüsselt). Der Host wird von `validate_host` geprüft (IPv4, IPv6 in eckigen Klammern oder Hostname, optionaler Port, optionales `http://` oder `https://`; kein Pfad, keine Abfrage, keine Zugangsdaten). Ein `https://`-Basis wird von der Prüfung und `_format_base_url` akzeptiert; das Modem ist laut `SECURITY.md` nur über HTTP dokumentiert.
-- **Authentifizierung:** Cookie `SID`, ausgegeben vom Login-`POST /`. Jede spätere Anfrage sendet `Cookie: SID=<sid>; _TESTCOOKIESUPPORT=1`.
+- **Authentifizierung:** Cookie `SID`, ausgegeben vom Login-`POST /`. Der Login-POST (E3) sendet nur `Cookie: _TESTCOOKIESUPPORT=1`; jede spätere authentifizierte Anfrage (E4-E8) sendet `Cookie: SID=<sid>; _TESTCOOKIESUPPORT=1`.
 - **Cache-Umgehung:** Parameter `_=<Epoch-ms>` bei den beiden XML-Endpunkten.
-- **Zeitlimits:** 15 s gesamt je Anfrage (Argument `timeout`, Standard), 5 s für Logout, 5 s für die Modell-Abfrage; der Coordinator umschließt die gesamte Aktualisierung mit 30 s (`asyncio.timeout(30)`).
-- **Serialisierung:** eine `asyncio.Lock` je Client; alle Modemaufrufe laufen nacheinander.
-- **Weiterleitungen:** Jede Anfrage mit `SID` nutzt `allow_redirects=False`. Login-Seite und Token-GET folgen Weiterleitungen (siehe F-05).
+- **Zeitlimits:** 15 s gesamt je Anfrage (Argument `timeout`, Standard; gilt für die vom Client selbst angelegte Sitzung, die die Integration immer nutzt), 5 s für Logout (`asyncio.timeout(5)`), 5 s für die Modell-Abfrage (`asyncio.timeout(5)`, siehe E1); der Coordinator umschließt die gesamte Aktualisierung mit 30 s (`asyncio.timeout(30)`).
+- **Serialisierung:** eine `asyncio.Lock` je Client; alle Modemaufrufe, einschließlich Logout (E8), laufen nacheinander.
+- **Weiterleitungen:** Jede Anfrage der E4-E7 mit `SID` nutzt `allow_redirects=False`. Login-Seite und Token-GET (E1, E2) folgen Weiterleitungen (siehe F-05). Der Logout-POST (E8) trägt ebenfalls `SID`, setzt aber kein `allow_redirects=False`; aiohttp folgt bei POST standardmäßig Weiterleitungen (F-14).
 
 ### 3.1 E1: Login-Seite (Abfrage und Login-Schritt 1)
 
@@ -214,11 +214,11 @@ sequenceDiagram
 | Zweck | Login-Seite lesen. Im Login-Schritt 1 (prüfen, dass die Token-Variable existiert) und von `async_probe_model` (ohne Anmeldung), um den `<title>` zu lesen. |
 | Authentifizierung | Keine. |
 | Methode und Pfad | `GET /` |
-| Anfrage | Kein Body. Login-Schritt 1 folgt Weiterleitungen; die Abfrage nutzt `allow_redirects=False`. |
+| Anfrage | Kein Body. Login-Schritt 1 folgt Weiterleitungen; die Abfrage nutzt `allow_redirects=False` und die von der Konfiguration übergebene gemeinsame Sitzung von Home Assistant (`config_flow.py` 213), nicht die eigene Client-Sitzung. |
 | Antwort | HTML. Muss `_sessionTmpToken = '<Hex-Escapes>'` (JavaScript-Variable) enthalten. Abfrage: `<title>` mit HTML-Zeichenreferenzen, z. B. Modellname. |
 | Parameter | Keine. |
 | Erfolg | HTTP 200. |
-| Fehler | Status ungleich 200 beim Login: `ZteH186ConnectionError`. Fehlende Token-Variable: `ZteH186ProtocolError`. Abfrage: jeder Fehler ergibt `None` (kein H186). Antwort über 512 KiB: `ZteH186ProtocolError`. |
+| Fehler | Status ungleich 200 beim Login: `ZteH186ConnectionError`. Verbindung oder Zeitlimit beim Login: `ZteH186ConnectionError` (`api.py` 423-426). Fehlende Token-Variable: `ZteH186ProtocolError`. Abfrage: jeder Fehler ergibt `None` (kein H186). Antwort über 512 KiB: `ZteH186ProtocolError`. |
 | Wiederholung | Keine auf Anfrageebene. Die Abfrage wird beim nächsten Intervall wiederholt; die Einrichtung über den Backoff `ConfigEntryNotReady` von Home Assistant. |
 | Sitzung | Legt keine Sitzung an. |
 
@@ -231,7 +231,7 @@ sequenceDiagram
 | Methode und Pfad | `GET /function_module/login_module/login_page/logintoken_lua.lua` |
 | Anfrage | Kopfzeile `Referer: <base>/`. |
 | Antwort | Body mit dem Dezimal-Token. Der Client nimmt die erste Ziffernfolge (`re.search(r"(\d+)")`). Maximal 4 KiB. |
-| Fehler | Status ungleich 200: `ZteH186ConnectionError` ("Login token endpoint returned HTTP ..."), damit kein falscher Hash gesendet wird (Test `test_token_endpoint.py`). Keine Ziffern: `ZteH186ProtocolError`. |
+| Fehler | Status ungleich 200: `ZteH186ConnectionError` ("Login token endpoint returned HTTP ..."), damit kein falscher Hash gesendet wird (Test `test_token_endpoint.py`). Keine Ziffern: `ZteH186ProtocolError`. Verbindung oder Zeitlimit: `ZteH186ConnectionError` ("Failed to fetch login token", `api.py` 441-442). |
 | Wiederholung | Keine. |
 | Sitzung | Vom Modem gesetzte Cookies gehen in die gemeinsame Jar. |
 
@@ -248,7 +248,7 @@ sequenceDiagram
 | Antwort | `Set-Cookie: SID=<sid>; ...`. Der Client nimmt die erste `SID` aus den rohen `Set-Cookie`-Kopfzeilen, fällt auf `resp.cookies` und dann auf die Cookie-Jar zurück. |
 | Fehler | Keine SID: `ZteH186AuthError` ("no SID session cookie received"). Verbindung oder Zeitlimit: `ZteH186ConnectionError`. |
 | Wiederholung | Keine innerhalb des Handshakes. |
-| Sitzung | Speichert `_sid`, setzt `_is_authenticated` erst nach Schritt 4. |
+| Sitzung | Setzt `_sid` zu Beginn zurück (`api.py` 415). Übernimmt die SID aus der Antwort (479-480) vor der Autorisierungsprüfung in Schritt 4. Die SID einer abgelehnten Anmeldung bleibt daher gespeichert und wird nicht abgemeldet (F-11, Issue #41, PR #44). `_is_authenticated` wird erst nach Schritt 4 gesetzt. |
 
 ### 3.4 E4: DSL-Statusseite (Vorbereitung, Login-Schritt 4)
 
@@ -284,9 +284,9 @@ sequenceDiagram
 | Antwort | XML `<ajax_response_xml_root>` mit Name-Wert-Paaren (Format in 3.9). Verwendete Schlüssel: `SerialNumber`, `MACAddress`, `ModelName`, `HardwareVer`, `SoftwareVer`, `BootVer`, `ModelFirmwareVer`, `IF_ERRORSTR`. `systemTime` steht in `docs/IDENTITY.md`, wird aber nicht gelesen. |
 | Erfolg | HTTP 200, kein `SessionTimeout`, `IF_ERRORSTR` leer oder `SUCC`, Seriennummer passt zu `^[A-Za-z0-9]{6,32}$`. |
 | Parameter | Keine. |
-| Fehler | `SessionTimeout` oder Status ungleich 200: als abgelaufene Sitzung behandelt (eine Neuanmeldung). Fehlertext des Modems: `ZteH186ProtocolError`. Seriennummer fehlt oder ist ungültig: `ZteH186ProtocolError`. Maximal 256 KiB. |
+| Fehler | `SessionTimeout` oder Status ungleich 200: als abgelaufene Sitzung behandelt (eine Neuanmeldung). Scheitert die Wiederholung ebenso: `ZteH186ProtocolError` ("did not return its device information", `api.py` 558-559). Fehlertext des Modems: `ZteH186ProtocolError`. Seriennummer fehlt oder ist ungültig: `ZteH186ProtocolError`. Verbindung oder Zeitlimit: `ZteH186ConnectionError` (`api.py` 603-605). Maximal 256 KiB. |
 | Wiederholung | Eine Neuanmeldung und eine Wiederholung von E5 und E6 innerhalb von `async_get_device_info`. |
-| Sitzung | Wird einmal je Einrichtung von `__init__._async_ensure_identity` genutzt; ebenso bei der Prüfung im Config Flow. |
+| Sitzung | Wird einmal je Einrichtung von `__init__._async_ensure_identity` genutzt (`__init__.py` 91). Ein `ZteH186Error` dort behält die gespeicherte Seriennummer, die Einrichtung läuft weiter (nur Warnung, wenn keine gespeichert ist; `__init__.py` 92-104). Eine abweichende Seriennummer löst `ConfigEntryError` `wrong_modem` aus. Ebenso bei der Prüfung im Config Flow (`config_flow.py` 108), wo Fehler zu `invalid_auth`, `cannot_connect` oder `unknown` werden. |
 
 ### 3.7 E7: DSL-Leitungsdaten (die Abfrage)
 
@@ -299,7 +299,7 @@ sequenceDiagram
 | Antwort | XML wie in 3.9. Die Werte stehen in der Tabelle in Abschnitt 5.2. |
 | Erfolg | HTTP 200, kein `SessionTimeout`, `IF_ERRORSTR` leer oder `SUCC`, mindestens ein DSL-Wert vorhanden (`Status` oder ein bekannter Schlüssel). |
 | Parameter | Außer der Cache-Umgehung `_` keine. |
-| Fehler | Status ungleich 200 oder `SessionTimeout`: Neuanmeldung, danach ein Wiederholungsversuch. Wiederholung mit Status ungleich 200: `ZteH186ProtocolError` ("after re-login"). Wiederholung weiterhin `SessionTimeout`: `ZteH186AuthError`. Fehlertext des Modems: `ZteH186ProtocolError`. Kein DSL-Wert: `ZteH186ProtocolError`. Status `Up` mit fehlenden Pflichtwerten: einmalige Warnung je verschiedener Menge, Werte `None`. |
+| Fehler | Verbindung oder Zeitlimit bei der Anfrage: `ZteH186ConnectionError` (`api.py` 671-674). Fehler der Neuanmeldung selbst (`ZteH186AuthError`, `ZteH186ConnectionError`) werden unverändert weitergereicht. Status ungleich 200 oder `SessionTimeout`: Neuanmeldung, danach ein Wiederholungsversuch. Wiederholung mit Status ungleich 200: `ZteH186ProtocolError` ("after re-login"). Wiederholung weiterhin `SessionTimeout`: `ZteH186AuthError`. Fehlertext des Modems: `ZteH186ProtocolError`. Kein DSL-Wert: `ZteH186ProtocolError`. Status `Up` mit fehlenden Pflichtwerten: einmalige Warnung je verschiedener Menge, Werte `None`. |
 | Wiederholung | Eine Neuanmeldung und eine Wiederholung je Aufruf. Kein Backoff. Die nächste Abfrage beginnt von vorn. |
 | Sitzung | Neuanmeldung, wenn `_sid` fehlt oder abgelaufen ist. |
 
@@ -313,6 +313,10 @@ sequenceDiagram
 | `ZteH186ConnectionError` | `UpdateFailed` ("cannot_connect") | Nicht verfügbar. | Keine. |
 | `TimeoutError` (30 s) | `UpdateFailed` ("update_timeout") | Nicht verfügbar. | Keine. |
 | `ZteH186ProtocolError` | `UpdateFailed` ("protocol_error"); Sitzung wird freigegeben, wenn `release_session` aktiv ist. | Nicht verfügbar. | Keine. |
+| `ZteH186Error` bei der Identitätsabfrage während der Einrichtung (`__init__.py` 92-104) | Kein Fehler; Warnung nur, wenn keine Seriennummer gespeichert ist | Einrichtung geht weiter | Keine. |
+| `ConfigEntryError` `wrong_modem` oder `duplicate_modem` (`__init__.py` 108-123) | Einrichtung schlägt fehl; Client wird geschlossen (`__init__.py` 62-64) | Eintrag nicht geladen | Nur Meldung (Übersetzungsschlüssel). |
+
+Auth-Ablehnungen (`ZteH186AuthError`) geben in keinem Zweig von `coordinator.py` 79-95 die Sitzung frei; das gilt auch für die Zweige Zeitlimit und Verbindungsfehler. Nur Protokollfehler und erfolgreiche Abfragen geben die Sitzung frei, wenn `release_session` aktiv ist (F-11).
 
 Einrichtung: Ein fehlgeschlagene erste Aktualisierung mit `UpdateFailed` lässt Home Assistant die Einrichtung später erneut versuchen (`ConfigEntryNotReady`, Standardverhalten von `async_config_entry_first_refresh`; das ist Verhalten von HA, nicht durch die Tests des Repositorys geprüft).
 
@@ -335,7 +339,7 @@ Das Beispiel ist veranschaulichend (erfundene Werte und Parameternamen), kein Mi
 - Jede `Instance` liefert `ParaName -> ParaValue`-Paare.
 - Spätere Duplikate überschreiben frühere stillschweigend (F-12).
 - Parsen: Regex für das Wurzelelement mit `DOTALL`, danach `xml.etree.ElementTree`. Ungültige Syntax ergibt `ZteH186ProtocolError`.
-- Der Parser wertet keine Entitäten aus und behält keine Struktur außer dem flachen Wörterbuch. Testfixtures sind synthetisch (`tests/fixtures/*.xml`).
+- Der Parser ist `xml.etree.ElementTree`; der Code behält keine Struktur außer dem flachen Wörterbuch. Wie DTD-definierte Entitäten behandelt werden, ist im Repository nicht geprüft **(unbelegt)**. Testfixtures sind synthetisch (`tests/fixtures/*.xml`).
 
 ### 3.10 E8: Logout (Freigabe der Sitzung)
 
@@ -348,6 +352,7 @@ Das Beispiel ist veranschaulichend (erfundene Werte und Parameternamen), kein Mi
 | Kopfzeilen | `Cookie: SID=<sid>; _TESTCOOKIESUPPORT=1`, `Referer: <base>/`. |
 | Antwort | Body wird gelesen und ignoriert (maximal 512 KiB). Status wird nicht geprüft. |
 | Zeitlimit | 5 s. |
+| Weiterleitungen | Nicht deaktiviert (aiohttp-Standard bei POST). Ausnahme von der SID-Regel in Abschnitt 3.0 (F-14). |
 | Fehler | Zeitlimit, Client-Fehler, Protokollfehler: auf Debug-Ebene protokolliert, nie ausgelöst. |
 | Wiederholung | Keine. |
 | Sitzung | Setzt `_sid` und `_is_authenticated` immer zurück, auch wenn die Anfrage fehlschlägt. Übersprungen, wenn keine Sitzung oder SID vorhanden ist. |
@@ -357,9 +362,9 @@ Das Beispiel ist veranschaulichend (erfundene Werte und Parameternamen), kein Mi
 
 | Aspekt | Verhalten |
 |---|---|
-| Anlage | Lazy beim ersten Aufruf. Der Client legt nur eine Sitzung an, wenn keine übergeben wurde (`_custom_session=False`). Die Integration übergibt nicht die gemeinsame Sitzung von Home Assistant (`inject-websession` ist `todo`). |
+| Anlage | Lazy beim ersten Aufruf. Der Client legt nur eine Sitzung an, wenn keine übergeben wurde (`_custom_session=False`). Die Integration übergibt nicht die gemeinsame Sitzung von Home Assistant (`inject-websession` ist `todo`). Ausnahme ist die Modell-Abfrage im Config Flow, sie nutzt die gemeinsame Sitzung (`config_flow.py` 213). |
 | Lebensdauer | Login beim ersten Aufruf, danach zwischengespeichert in `_sid`. Neuanmeldung bei `SessionTimeout`, Status ungleich 200 oder nach Logout. |
-| Logout | Vor dem Entladen, beim Stopp von Home Assistant, nach fehlgeschlagener Einrichtung, vor einem Dialog, der einen laufenden Eintrag prüft, und nach jeder Abfrage, wenn `release_session` aktiv ist. |
+| Logout | Beim Entladen (`__init__.py` 251-257), beim Stopp von Home Assistant (58-60), nach fehlgeschlagener Einrichtung (62-64), vor einer Prüfung im Config Flow, die einen laufenden Eintrag betrifft (`config_flow.py` 95-97), und nach jeder erfolgreichen Abfrage oder einem Protokollfehler, wenn `release_session` aktiv ist (`coordinator.py` 112-122). |
 | Nebenläufigkeit | Eine Sperre je Client; Dialoge nutzen einen eigenen Client, melden aber zuvor laufende Einträge ab. |
 | Speicherung | SID nur im Speicher (`_sid`) und in der Cookie-Jar. Die Debug-Ausgabe zeigt die ersten vier Zeichen (F-03). |
 
@@ -524,7 +529,7 @@ Selbsteinschätzung. Die offenen Punkte F-01 (Issue #39) und F-02 (Issue #40) be
 ### 7.2 Sitzung
 
 - `SID` bleibt nur im Speicher (`_sid`) und in der `CookieJar`. Sie wird nicht in den Speicher geschrieben.
-- Sie geht nur an das konfigurierte Modem (`allow_redirects=False` bei allen SID-Anfragen, Test `test_redirect_safety.py`).
+- Sie geht nur an das konfigurierte Modem (`allow_redirects=False` bei den SID-Anfragen E4-E7, Test `test_redirect_safety.py`; der Logout-POST E8 setzt es nicht, F-14).
 - Abmeldung beim Entladen, beim Stopp, nach fehlgeschlagener Einrichtung und optional nach jeder Abfrage (`release_session`).
 - Die Debug-Zeile zeigt die ersten vier Zeichen der SID, gefolgt von `***` (F-03).
 - Eine Anmeldung, deren POST-Antwort eine SID trägt, die aber nicht autorisiert ist, lässt diese SID gespeichert und nicht abgemeldet (Issue #41). Ob das Modem diese Sitzung belegt hält, ist am Gerät **(unbelegt)**.
@@ -547,7 +552,7 @@ Selbsteinschätzung. Die offenen Punkte F-01 (Issue #39) und F-02 (Issue #40) be
 ### 7.5 Datenschutz der Repository-Inhalte
 
 - Testdaten sind synthetisch (`tests/fixtures/*.xml`, `conftest.py`); `scripts/anonymize_capture.py` bereinigt echte Mitschnitte vor einer Weitergabe.
-- **F-06:** `CHANGELOG.md` Zeile 95 enthält einen Beispieltitel mit einem seriennummernähnlichen Token. Ob es eine echte Seriennummer ist, ist **(unbelegt)**; er muss geprüft und bei Echtheit durch einen Platzhalter ersetzt werden.
+- **F-06:** Offener Punkt: Das öffentliche CHANGELOG (Eintrag 1.5.1, `CHANGELOG.md` und `CHANGELOG.de.md`) enthält in einem Beispieltitel eine öffentliche Gerätekennung. Entscheidung ausstehend; der Wert wird hier nicht wiederholt.
 - **F-09:** `metadata.json` beschreibt eine andere Anwendung (`ZTE H186 DSL Statistics & Monitor`, Fähigkeit `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). Es wirkt wie ein Artefakt eines Generators und wird von der Integration nicht genutzt.
 
 ### 7.6 Übersicht Geheimnisspeicherung
@@ -566,9 +571,10 @@ Selbsteinschätzung. Die offenen Punkte F-01 (Issue #39) und F-02 (Issue #40) be
 | F-03 | Die ersten vier SID-Zeichen werden auf Debug-Ebene protokolliert. | Niedrig | Offen. |
 | F-04 | Verbindungsfehler mit der Basis-URL gelangen in das HA-Protokoll. | Niedrig | Offen. |
 | F-05 | Login-Seite und Token-GETs folgen Weiterleitungen (kein `allow_redirects=False`), während SID-tragende Anfragen es nicht tun. | Mittel | Offen. Risiko als gering eingeschätzt, da in diesem Schritt keine SID gesendet wird, wohl aber Cookies aus der gemeinsamen Jar (**Auswirkung unbelegt**). |
-| F-06 | Mögliche echte Seriennummer in `CHANGELOG.md` Zeile 95. | Mittel | Offen; zu prüfen. |
+| F-06 | Öffentliche Gerätekennung in einem Beispieltitel des CHANGELOG (Eintrag 1.5.1, DE und EN). | Mittel | Offen; Entscheidung ausstehend. |
 | F-11 | Nicht autorisierte Sitzung wird nicht abgemeldet (Issue #41). | Mittel | Offen, siehe Abschnitt 13. |
 | F-13 | Unverschlüsseltes HTTP, eine Sitzung, Zugangsdaten im Klartext im HA-Speicher (Bedrohungsmodell). | Hoch (systembedingt) | In `SECURITY.md` dokumentiert; im Integrationscode nicht behebbar. |
+| F-14 | Logout-POST (E8) trägt die SID, folgt aber Weiterleitungen (kein `allow_redirects=False`, `api.py` 341-348). Widerspricht D-5 und L-4. | Mittel | Offen. Weiterleitungsziele und Wirkung **(unbelegt)**. |
 
 ## 8. Performance
 
@@ -644,7 +650,7 @@ Quellen: Commit-Betreffs auf `origin/main`, CHANGELOG, Issues.
 | L-1 | Ein vorsorglich ergänztes Feld hat den Login vollständig zerstört. Das Webformular des Herstellers genau nachbilden. | Korrektur in 1.3.0 (`_sessionTOKEN`), CHANGELOG 1.3.0. |
 | L-2 | Eine nicht abgemeldete Admin-Sitzung blockiert den nächsten Login. Abmelden gehört zum Lebenszyklus, nicht nur zum Entladen. | 1.5.0 "The integration logs off from the modem"; `docs/IDENTITY.md`. |
 | L-3 | Die Identität gehört nicht in die Adresse. Adresse und Titel waren die falschen Schlüssel. | `docs/IDENTITY.md`, 1.5.0. |
-| L-4 | Weiterleitungen können Cookies abfließen lassen. Bei SID-Anfragen abschalten. | Sicherheitskorrektur 1.7.1, `test_redirect_safety.py`. |
+| L-4 | Weiterleitungen können Cookies abfließen lassen. Bei SID-Anfragen abschalten. | Sicherheitskorrektur 1.7.1, `test_redirect_safety.py`; der Logout-POST (E8) ist noch nicht erfasst (F-14). |
 | L-5 | Eine Fehlerseite ist keine Aufgabe. Die Antwort prüfen, bevor man sie hasht. | 1.7.1 "A failing login-token endpoint", `test_token_endpoint.py`. |
 | L-6 | Fehlende Werte müssen `None` sein, nie `0`. | 1.3.0 "Missing line metrics report unknown instead of 0". |
 | L-7 | Diagnose muss per Allow-List, nicht per Deny-List arbeiten. | Korrektur 1.6.0, `DSL_RAW_KEYS`. |
@@ -722,11 +728,11 @@ Skala: A (sehr gut) bis E (ungenügend). Grundlage sind die Belege in Abschnitt 
 
 | Nr. | Bereich | Ziel (Gold / eigene Regel) | Ist-Zustand | Lücke | Priorität | Quelle |
 |---|---|---|---|---|---|---|
-| G-1 | Fehler | Nicht autorisierte Sitzung wird abgemeldet | Bleibt bestehen; die nächste Anmeldung verwirft die SID ohne Logout | Risiko der Sitzungsblockade | P1 | Issue #41, `api.py` 479-529 |
-| G-2 | HA-Deprecation | Gerätedaten als Dataclass | Wörterbucheinträge für `serial_number`, `hw_version`, `sw_version` auf `main` | Deprecation-Warnung im Nutzerprotokoll | P1 | Issue #39, `entity.py` 46-51 |
+| G-1 | Fehler | Nicht autorisierte Sitzung wird abgemeldet | Bleibt bestehen; die nächste Anmeldung verwirft die SID ohne Logout | Risiko der Sitzungsblockade | P1 | Issue #41, PR #44, `api.py` 479-529 |
+| G-2 | HA-Deprecation | Gerätedaten als Dataclass | Wörterbucheinträge für `serial_number`, `hw_version`, `sw_version` auf `main` | Deprecation-Warnung im Nutzerprotokoll | P1 | Issue #39, PR #43, `entity.py` 46-51 |
 | G-3 | Tests | Grüne Suite auf dem Release-Branch | 56 Fehler gemeldet auf `qa/categories-172` | Release-Tor nicht vertrauenswürdig | P1 | Issue #40 |
 | G-4 | Doku | Doku entspricht dem Code | Root-`docs/HomeAssistant.md` beschreibt entferntes Paket, `secrets.yaml`, `local_source_address()`, "kein Logout-Endpunkt" | Falsche Betriebsanleitung | P1 | Abschnitt 16, F-07 |
-| G-5 | Datenschutz | Keine Seriennummern im öffentlichen Text | Möglicher seriennummernähnlicher Titel im CHANGELOG | Mögliche Datenpreisgabe | P2 | F-06 |
+| G-5 | Datenschutz | Keine Seriennummern im öffentlichen Text | Öffentliche Gerätekennung in einem CHANGELOG-Beispiel (offener Punkt) | Mögliche Datenpreisgabe | P2 | F-06 |
 | G-6 | Protokoll | Kein SID-Bruchstück im Protokoll | Vier Zeichen auf Debug-Ebene | Geringe Geheimnispreisgabe | P2 | F-03 |
 | G-7 | Protokoll | Keine Adresse im HA-Protokoll | Basis-URL in manchen Fehlermeldungen | Geringe Datenschutzlücke | P2 | F-04 |
 | G-8 | Parser | Verankertes Token-Parsen | `\d+` erster Treffer | Anfällig bei Firmwareänderung | P2 | `api.py` 444-447 |
@@ -751,12 +757,12 @@ Die Integration ist für ein Gerät mit undokumentiertem Web-Protokoll solide en
 
 | Priorität | Maßnahme | Schließt | Aufwand |
 |---|---|---|---|
-| P1 | Vor dem Auslösen des Autorisierungsfehlers nach einer abgelehnten Anmeldung abmelden; Test ergänzen, der einen Logout-Aufruf erwartet. | G-1, Issue #41 | Klein |
-| P1 | Korrektur der DeviceInfo-Felder (Dataclass) zusammenführen und Test für optionale Felder ergänzen. | G-2, Issue #39 | Klein |
+| P1 | Vor dem Auslösen des Autorisierungsfehlers nach einer abgelehnten Anmeldung abmelden; Test ergänzen, der einen Logout-Aufruf erwartet. | G-1, Issue #41, PR #44 | Klein |
+| P1 | Korrektur der DeviceInfo-Felder (Dataclass, PR #43) zusammenführen und Test für optionale Felder ergänzen. | G-2, Issue #39 | Klein |
 | P1 | Testsuite auf `main` unter Linux oder WSL ausführen; die 56 Fehler eingrenzen; jeden beheben oder dokumentieren. | G-3, Issue #40 | Mittel |
 | P1 | Root-`docs/HomeAssistant.md` überarbeiten oder entfernen und auf diese Spezifikation und das `README.md` verweisen. | G-4, F-07 | Klein |
 | P2 | SID-Präfix aus der Debug-Zeile entfernen. | G-6, F-03 | Trivial |
-| P2 | Seriennummernähnlichen Titel in `CHANGELOG.md` Zeile 95 prüfen; bei Echtheit durch Platzhalter ersetzen. | G-5, F-06 | Trivial |
+| P2 | Entscheidung über die öffentliche Gerätekennung im CHANGELOG (DE und EN) treffen; ggf. durch einen Platzhalter ersetzen. | G-5, F-06 | Trivial |
 | P2 | Token-Regex verankern (`^\s*\d+\s*$`) und einen Test mit zusätzlichem Text ergänzen. | G-8 | Klein |
 | P2 | Host aus Warnungen entfernen, die im HA-Protokoll landen, oder nur den Modemnamen behalten. | G-7, F-04 | Klein |
 | P2 | CRC/FEC-Zustandsklasse entscheiden: `TOTAL_INCREASING` mit Hinweis behalten oder `TOTAL` nach geprüftem Rücksetztest. | G-9, F-08 | Klein |
@@ -778,12 +784,12 @@ Die Integration ist für ein Gerät mit undokumentiertem Web-Protokoll solide en
 
 | ID | Issue | Status | Befund in dieser Spezifikation |
 |---|---|---|---|
-| F-01 | #39 DeviceInfo: optionale Felder als Wörterbucheinträge | **Offen** (Fehler). Auf `origin/main` setzt `entity.py` weiterhin `device_info["serial_number"]`, `["hw_version"]`, `["sw_version"]`. Das Issue beschreibt die Korrektur auf dem Branch `qa/categories-172`; sie ist nicht auf `main`. | Geräte in Abschnitt 5.1; Konformitätstabelle. |
+| F-01 | #39 DeviceInfo: optionale Felder als Wörterbucheinträge | **Offen** (Fehler). Auf `origin/main` setzt `entity.py` weiterhin `device_info["serial_number"]`, `["hw_version"]`, `["sw_version"]`. Das Issue beschreibt die Korrektur auf dem Branch `qa/categories-172`; sie ist nicht auf `main`. Korrektur in PR #43 (offen). | Geräte in Abschnitt 5.1; Konformitätstabelle. |
 | F-02 | #40 Testsuite auf `qa/categories-172`: 56 Fehler | **Offen** (Fehler). In dieser Prüfung nicht reproduziert (keine Home-Assistant-Testumgebung). | Abschnitt 9.4. |
 | F-05 | (kein Issue) Nicht angemeldete GETs folgen Weiterleitungen | Offen, Beobachtung aus dem Code (Abschnitt 3.0). | Abschnitt 7.7. |
-| F-11 | #41 Nicht autorisierte Sitzung wird nach fehlgeschlagener Anmeldung nie abgemeldet | **Offen** (Fehler, P1). Code auf `main` bestätigt: SID wird vor der Autorisierungsprüfung gespeichert (`api.py` 479-480); nicht autorisierte Sitzung wird ohne Logout ausgelöst (525-529); die nächste Anmeldung verwirft die SID ohne Logout (415). | Abschnitte 3.3, 7.2, 13 G-1. |
+| F-11 | #41 Nicht autorisierte Sitzung wird nach fehlgeschlagener Anmeldung nie abgemeldet | **Offen** (Fehler, P1; Korrektur in PR #44, offen). Code auf `main` bestätigt: SID wird vor der Autorisierungsprüfung gespeichert (`api.py` 479-480); nicht autorisierte Sitzung wird ohne Logout ausgelöst (525-529); die nächste Anmeldung verwirft die SID ohne Logout (415). | Abschnitte 3.3, 7.2, 13 G-1. |
 
-Weitere Befunde mit den IDs F-03, F-04, F-06 bis F-10, F-12 und F-13 stehen in Abschnitt 7.7, 7.5, 5.2, 4 und 11.3.
+Weitere Befunde mit den IDs F-03, F-04, F-06 bis F-10, F-12 bis F-14 stehen in Abschnitt 7.7, 7.5, 5.2, 4, 11.3 und 3.10.
 
 Befundindex (kurz):
 
@@ -798,6 +804,7 @@ Befundindex (kurz):
 | F-10 | Privater Import zwischen Modulen | 2.2 |
 | F-12 | Spätere doppelte XML-Schlüssel überschreiben frühere ohne Warnung | 3.9 |
 | F-13 | Unverschlüsseltes HTTP, einzelne Admin-Sitzung, Zugangsdaten im Klartext im HA-Speicher | 7.7 |
+| F-14 | Logout-POST ohne Weiterleitungssperre | 3.10, 7.7 |
 
 ## 16. Widersprüche in der Dokumentation
 
@@ -836,7 +843,7 @@ Befundindex (kurz):
 - Dauer der Sperre durch die einzelne Sitzung (RE-09): **(unbelegt)**.
 - Einheiten von INP, Interleaving-Verzögerung, Richtung der Fehlerzähler (RE-14): **(unbelegt)**.
 - Mechanismus und Schwelle der Kontosperre (RE-18): **(unbelegt)**.
-- Echtheit des seriennummernähnlichen Beispiels im CHANGELOG (F-06): **(unbelegt)**.
+- Öffentliche Gerätekennung im CHANGELOG (F-06): offener Punkt, Entscheidung ausstehend.
 - Wirkung der Weiterleitungs-GETs auf die Cookie-Weitergabe (F-05): **(unbelegt)**.
 - Verhalten von `scan_interval`-Werten, die direkt in `data` stehen: **Lücke**.
 - Performance- und Lastwerte: **Lücke**.

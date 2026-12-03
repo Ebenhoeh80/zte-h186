@@ -7,6 +7,10 @@
 
 [English](en/HomeAssistant.md) | [Deutsch](de/HomeAssistant.md) | [Français](fr/HomeAssistant.md) | [Español](es/HomeAssistant.md)
 
+> **Outdated (as of 2026-12-03).** This page describes an older setup: a YAML command-line package, `secrets.yaml`, `local_source_address()`, 26 sensors and the statement that no logout endpoint exists. It does not describe the current custom integration in `custom_components/zte_h186`. Use [REFERENCE_SPEC.md](REFERENCE_SPEC.md) and [README.md](../README.md). Do not follow the operating steps below without checking them against the code.
+>
+> **Veraltet (Stand 2026-12-03).** Diese Seite beschreibt einen älteren Aufbau: ein YAML-Kommandozeilenpaket, `secrets.yaml`, `local_source_address()`, 26 Sensoren und die Aussage, dass kein Logout-Endpunkt existiert. Sie beschreibt nicht die aktuelle Custom Integration in `custom_components/zte_h186`. Maßgeblich sind [REFERENCE_SPEC.de.md](REFERENCE_SPEC.de.md) bzw. [REFERENCE_SPEC.md](REFERENCE_SPEC.md) (Englisch) und [README.md](../README.md). Die Betriebsschritte unten nicht ohne Prüfung am Code ausführen.
+
 ## Dokumentationssprachen / Documentation Languages
 
 Diese Dokumentation ist in 4 Sprachen verfügbar:

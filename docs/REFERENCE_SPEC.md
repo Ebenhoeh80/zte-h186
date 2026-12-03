@@ -24,7 +24,7 @@
 | **Home Assistant** | Minimum `2025.8.0` (`hacs.json`). Dependencies: Home Assistant's bundled `aiohttp` and `yarl`; `requirements` in the manifest is empty (`manifest.json`, `requirements.txt`). |
 | **Functions** | Config flow (user, DHCP discovery, reconfigure, re-authentication), options flow (poll interval 15-600 s, release session after each update), 27 sensors, 2 binary sensors, 1 refresh button, diagnostics, four languages (en, de, fr, es). |
 | **Behaviour** | Read-only. One coordinator, one poll per interval (default 60 s). Devices and entities are identified by the modem's **serial number**, not by its address (`docs/IDENTITY.md`). |
-| **Maturity** | Self-declared Home Assistant **Gold** (`manifest.json` `quality_scale: gold`, `quality_scale.yaml`). Not independently verified in this review. Version `1.7.2` released; Unreleased section contains only companion-dashboard changes (CHANGELOG). Three open issues: #39, #40, #41 (section 15). |
+| **Maturity** | Self-declared Home Assistant **Gold** (`manifest.json` `quality_scale: gold`, `quality_scale.yaml`). Not independently verified in this review. Version `1.7.2` released; Unreleased section contains only companion-dashboard changes (CHANGELOG). Three open issues: #39, #40, #41 (section 15); fixes are in open PRs #43 (for #39) and #44 (for #41). |
 | **Overall grade** | **B-** (section 12). |
 
 ## 2. Architecture
@@ -178,7 +178,7 @@ sequenceDiagram
 | D-2 | One coordinator, one request per poll in steady state. | Low load on a small embedded device. | `coordinator.py`, `README.md` Data Updates |
 | D-3 | Tolerant parser: missing values are `None`, never `0`. | Line in training/down omits metrics by design. | `api.py` `parse_dsl_values`, CHANGELOG 1.3.0 |
 | D-4 | Client owns its `aiohttp.ClientSession` with `CookieJar(unsafe=True, quote_cookie=False)`. | Cookies from IP addresses are rejected by default cookie policy. | `api.py` `_get_session`, CHANGELOG 1.0.1 |
-| D-5 | Explicit `SID` header on authenticated requests; `allow_redirects=False`. | Cookies must not be forwarded to a redirect target (CHANGELOG 1.7.1). | `api.py`, `tests/test_redirect_safety.py` |
+| D-5 | Explicit `SID` header on authenticated requests; `allow_redirects=False` on E4-E7. The logout POST (E8) is an exception (F-14). | Cookies must not be forwarded to a redirect target (CHANGELOG 1.7.1). | `api.py`, `tests/test_redirect_safety.py` |
 | D-6 | Logout after use is optional (`release_session`, default off). | Modem allows one admin session; always-on logout costs about six requests per poll. | `const.py`, `README.md` Options |
 | D-7 | Re-auth only after two refused logins in a row while running. | A busy admin session is the usual cause of a single refusal. | `coordinator.py` `AUTH_FAILURES_BEFORE_REAUTH` |
 | D-8 | Diagnostics use an allow-list of DSL keys. | Other keys may contain identifying data. | `const.py` `DSL_RAW_KEYS`, `diagnostics.py` |
@@ -201,11 +201,11 @@ sequenceDiagram
 ### 3.0 Conventions
 
 - **Base URL:** `http://<host>` (plain HTTP). The host is validated by `validate_host` (IPv4, IPv6 in brackets, or host name, optional port, optional `http://` or `https://`; no path, query, or credentials). A `https://` base is accepted by validation and `_format_base_url`; the modem itself is documented as HTTP only (`SECURITY.md`).
-- **Authentication:** cookie `SID` issued by the login `POST /`. Every later request sends `Cookie: SID=<sid>; _TESTCOOKIESUPPORT=1`.
+- **Authentication:** cookie `SID` issued by the login `POST /`. The login POST (E3) sends only `Cookie: _TESTCOOKIESUPPORT=1`; every later authenticated request (E4-E8) sends `Cookie: SID=<sid>; _TESTCOOKIESUPPORT=1`.
 - **Cache-busting parameter** `_=<epoch-ms>` on the two XML endpoints.
-- **Timeouts:** 15 s total per request (`timeout` argument, default), 5 s for logout, 5 s for the model probe; the coordinator wraps the whole update in 30 s (`asyncio.timeout(30)`).
-- **Serialisation:** one `asyncio.Lock` per client; all modem calls run one at a time.
-- **Redirects:** every request that carries `SID` uses `allow_redirects=False`. Login-page and token GETs follow redirects (see F-05).
+- **Timeouts:** 15 s total per request (`timeout` argument, default; applies to the client-owned session, which the integration always uses), 5 s for logout (`asyncio.timeout(5)`), 5 s for the model probe (`asyncio.timeout(5)`, see E1); the coordinator wraps the whole update in 30 s (`asyncio.timeout(30)`).
+- **Serialisation:** one `asyncio.Lock` per client; all modem calls, including logout (E8), run one at a time.
+- **Redirects:** every request of E4-E7 that carries `SID` uses `allow_redirects=False`. Login-page and token GETs (E1, E2) follow redirects (see F-05). The logout POST (E8) also carries `SID` but does not set `allow_redirects=False`; aiohttp follows redirects for POST by default (F-14).
 
 ### 3.1 E1: Login page (probe and login step 1)
 
@@ -214,11 +214,11 @@ sequenceDiagram
 | Purpose | Read the login page. Used in login step 1 (validate that the token variable exists) and by `async_probe_model` (no login) to read the `<title>`. |
 | Auth | None. |
 | Method and path | `GET /` |
-| Request | No body. Login step 1 follows redirects; the probe uses `allow_redirects=False`. |
+| Request | No body. Login step 1 follows redirects; the probe uses `allow_redirects=False` and the Home Assistant shared session passed in by the config flow (`config_flow.py` 213), not the client's own session. |
 | Response | HTML. Must contain `_sessionTmpToken = '<hex escapes>'` (JavaScript variable). Probe: `<title>` with HTML character references, for example model name. |
 | Parameters | None. |
 | Success | HTTP 200. |
-| Errors | Non-200 in login: `ZteH186ConnectionError`. Missing token variable: `ZteH186ProtocolError`. Probe: any error gives `None` (device not an H186). Response over 512 KiB: `ZteH186ProtocolError`. |
+| Errors | Non-200 in login: `ZteH186ConnectionError`. Connection or timeout in login: `ZteH186ConnectionError` (`api.py` 423-426). Missing token variable: `ZteH186ProtocolError`. Probe: any error gives `None` (device not an H186). Response over 512 KiB: `ZteH186ProtocolError`. |
 | Retry | None at request level. The poll is retried at the next interval; setup by Home Assistant's `ConfigEntryNotReady` backoff. |
 | Session | Creates no session. |
 
@@ -231,7 +231,7 @@ sequenceDiagram
 | Method and path | `GET /function_module/login_module/login_page/logintoken_lua.lua` |
 | Request | Header `Referer: <base>/`. |
 | Response | Body containing the decimal token. The client takes the first run of digits (`re.search(r"(\d+)")`). Max 4 KiB. |
-| Errors | Non-200: `ZteH186ConnectionError` ("Login token endpoint returned HTTP ..."), so no wrong hash is sent (test `test_token_endpoint.py`). No digits: `ZteH186ProtocolError`. |
+| Errors | Non-200: `ZteH186ConnectionError` ("Login token endpoint returned HTTP ..."), so no wrong hash is sent (test `test_token_endpoint.py`). No digits: `ZteH186ProtocolError`. Connection or timeout: `ZteH186ConnectionError` ("Failed to fetch login token", `api.py` 441-442). |
 | Retry | None. |
 | Session | Cookies set by the modem go into the shared jar. |
 
@@ -248,7 +248,7 @@ sequenceDiagram
 | Response | `Set-Cookie: SID=<sid>; ...`. The client takes the first `SID` from the raw `Set-Cookie` headers, falls back to `resp.cookies`, then to the cookie jar. |
 | Errors | No SID: `ZteH186AuthError` ("no SID session cookie received"). Connection or timeout: `ZteH186ConnectionError`. |
 | Retry | None inside the handshake. |
-| Session | Stores `_sid`, sets `_is_authenticated` only after step 4. |
+| Session | Clears `_sid` at the start (`api.py` 415). Stores the SID from the response (479-480) before the authorisation check in step 4, so the SID of a rejected login stays stored and is not logged off (F-11, issue #41, PR #44). `_is_authenticated` is set only after step 4. |
 
 ### 3.4 E4: DSL status page (priming, login step 4)
 
@@ -284,9 +284,9 @@ sequenceDiagram
 | Response | XML `<ajax_response_xml_root>` with name-value pairs (format in section 3.9). Keys used: `SerialNumber`, `MACAddress`, `ModelName`, `HardwareVer`, `SoftwareVer`, `BootVer`, `ModelFirmwareVer`, `IF_ERRORSTR`. `systemTime` is listed in `docs/IDENTITY.md` but not read. |
 | Success | HTTP 200, no `SessionTimeout`, `IF_ERRORSTR` empty or `SUCC`, serial matches `^[A-Za-z0-9]{6,32}$`. |
 | Parameters | None. |
-| Errors | `SessionTimeout` or non-200: treated as expired session (one re-login). Modem error text: `ZteH186ProtocolError`. Serial missing or malformed: `ZteH186ProtocolError`. Max 256 KiB. |
+| Errors | `SessionTimeout` or non-200: treated as expired session (one re-login). If the repeat fails the same way: `ZteH186ProtocolError` ("did not return its device information", `api.py` 558-559). Modem error text: `ZteH186ProtocolError`. Serial missing or malformed: `ZteH186ProtocolError`. Connection or timeout: `ZteH186ConnectionError` (`api.py` 603-605). Max 256 KiB. |
 | Retry | One re-login and one repeat of E5 and E6 inside `async_get_device_info`. |
-| Session | Used once per setup by `__init__._async_ensure_identity`; also in the config flow validation. |
+| Session | Used once per setup by `__init__._async_ensure_identity` (`__init__.py` 91). A `ZteH186Error` there keeps the stored serial and setup continues (only a warning if none is stored; `__init__.py` 92-104). A serial that differs from the stored one raises `ConfigEntryError` `wrong_modem`. Also in the config flow validation (`config_flow.py` 108), where errors become `invalid_auth`, `cannot_connect` or `unknown`. |
 
 ### 3.7 E7: DSL line data (the poll)
 
@@ -299,7 +299,7 @@ sequenceDiagram
 | Response | XML as in 3.9. Values are listed in the table in section 5.2. |
 | Success | HTTP 200, no `SessionTimeout`, `IF_ERRORSTR` empty or `SUCC`, at least one DSL value present (`Status` or a known key). |
 | Parameters | None beyond the cache-busting `_`. |
-| Errors | Non-200 or `SessionTimeout`: re-login, then one retry. Retry non-200: `ZteH186ProtocolError` ("after re-login"). Retry still `SessionTimeout`: `ZteH186AuthError`. Modem error text: `ZteH186ProtocolError`. No DSL value at all: `ZteH186ProtocolError`. Status `Up` with required values missing: warning once per distinct set, values `None`. |
+| Errors | Connection or timeout while requesting: `ZteH186ConnectionError` (`api.py` 671-674). Errors of the re-login itself (`ZteH186AuthError`, `ZteH186ConnectionError`) pass through unchanged. Non-200 or `SessionTimeout`: re-login, then one retry. Retry non-200: `ZteH186ProtocolError` ("after re-login"). Retry still `SessionTimeout`: `ZteH186AuthError`. Modem error text: `ZteH186ProtocolError`. No DSL value at all: `ZteH186ProtocolError`. Status `Up` with required values missing: warning once per distinct set, values `None`. |
 | Retry | One re-login and one repeat per call. No back-off. The next poll starts again. |
 | Session | Re-login when `_sid` is missing or after expiry. |
 
@@ -313,6 +313,10 @@ sequenceDiagram
 | `ZteH186ConnectionError` | `UpdateFailed` ("cannot_connect") | Unavailable. | None. |
 | `TimeoutError` (30 s) | `UpdateFailed` ("update_timeout") | Unavailable. | None. |
 | `ZteH186ProtocolError` | `UpdateFailed` ("protocol_error"); session released when `release_session` is on. | Unavailable. | None. |
+| `ZteH186Error` in the identity read during setup (`__init__.py` 92-104) | No error; a warning only if no serial number is stored | Setup continues | None. |
+| `ConfigEntryError` `wrong_modem` or `duplicate_modem` (`__init__.py` 108-123) | Setup fails; client is closed (`__init__.py` 62-64) | Entry not loaded | Message only (translation key). |
+
+Auth refusals (`ZteH186AuthError`) release nothing in any branch of `coordinator.py` 79-95; the timeout and connection branches do not release the session either. Only protocol errors and successful polls release it, when `release_session` is on (F-11).
 
 Setup: a failed first refresh with `UpdateFailed` makes Home Assistant retry setup later (`ConfigEntryNotReady`, standard behaviour of `async_config_entry_first_refresh`; this is HA's behaviour, not verified in code tests).
 
@@ -335,7 +339,7 @@ The example is illustrative (invented values and parameter names), not a capture
 - Each `Instance` contributes `ParaName -> ParaValue` pairs.
 - Later duplicates overwrite earlier ones silently (F-12).
 - Parsing: regex for the root element with `DOTALL`, then `xml.etree.ElementTree`. Invalid syntax is `ZteH186ProtocolError`.
-- The parser does not evaluate entities and keeps no structure beyond the flat dictionary. Test fixtures are synthetic (`tests/fixtures/*.xml`).
+- The parser is `xml.etree.ElementTree`; the code keeps no structure beyond the flat dictionary. How DTD-defined entities are handled is not tested in the repository **(unbelegt)**. Test fixtures are synthetic (`tests/fixtures/*.xml`).
 
 ### 3.10 E8: Logout (session release)
 
@@ -348,6 +352,7 @@ The example is illustrative (invented values and parameter names), not a capture
 | Request headers | `Cookie: SID=<sid>; _TESTCOOKIESUPPORT=1`, `Referer: <base>/`. |
 | Response | Body is read and ignored (max 512 KiB). Status is not checked. |
 | Timeout | 5 s. |
+| Redirects | Not disabled (aiohttp default for POST). Exception to the SID rule in section 3.0 (F-14). |
 | Errors | Timeout, client error, protocol error: logged at debug level, never raised. |
 | Retry | None. |
 | Session | Always clears `_sid` and `_is_authenticated`, even if the request fails. Skipped if no session or SID exists. |
@@ -357,9 +362,9 @@ The example is illustrative (invented values and parameter names), not a capture
 
 | Aspect | Behaviour |
 |---|---|
-| Creation | Lazily on first use. Client creates a session only if none is injected (`_custom_session=False`). The integration does not inject Home Assistant's shared session (`inject-websession` is `todo`). |
+| Creation | Lazily on first use. Client creates a session only if none is injected (`_custom_session=False`). The integration does not inject Home Assistant's shared session (`inject-websession` is `todo`). The exception is the config-flow model probe, which uses it (`config_flow.py` 213). |
 | Lifetime | Login on first call, then cached in `_sid`. Re-login on `SessionTimeout`, non-200, or after logout. |
-| Logout | Before unload, on Home Assistant stop, after failed setup, before a dialog checks a running entry, and after each update when `release_session` is on. |
+| Logout | On unload (`__init__.py` 251-257), on Home Assistant stop (58-60), after failed setup (62-64), before a config-flow validation that touches a running entry (`config_flow.py` 95-97), and after each successful update or protocol error when `release_session` is on (`coordinator.py` 112-122). |
 | Concurrency | One lock per client; dialogs use their own client, but they first log out running entries. |
 | Storage | SID only in memory (`_sid`) and in the aiohttp cookie jar. Debug log prints the first four characters (F-03). |
 
@@ -524,7 +529,7 @@ open items F-01 (issue #39) and F-02 (issue #40) directly affect it.
 ### 7.2 Session
 
 - `SID` kept in memory and in the cookie jar only (`_sid`, `CookieJar`). Not written to storage.
-- Sent only to the configured modem (`allow_redirects=False` on all SID requests, test `test_redirect_safety.py`).
+- Sent only to the configured modem (`allow_redirects=False` on the SID requests E4-E7, test `test_redirect_safety.py`; the logout POST E8 does not set it, F-14).
 - Logged out when unloading, on stop, after failed setup, and optionally after each poll (`release_session`).
 - Debug log line includes the first four characters of the SID followed by `***` (F-03).
 - A login whose POST response carries a SID but is not authorised leaves that SID stored and not logged off (issue #41). Whether the modem keeps that session occupied is **(unbelegt)** on the device.
@@ -547,7 +552,7 @@ open items F-01 (issue #39) and F-02 (issue #40) directly affect it.
 ### 7.5 Privacy of repository content
 
 - Test data is synthetic (`tests/fixtures/*.xml`, `conftest.py`); `scripts/anonymize_capture.py` processes real captures before sharing.
-- **F-06:** `CHANGELOG.md` line 95 contains an example title with a serial-like token. Whether it is a real serial number is **(unbelegt)**; it must be checked and replaced by a placeholder if real.
+- **F-06:** Open point: the public CHANGELOG (entry 1.5.1, `CHANGELOG.md` and `CHANGELOG.de.md`) contains a public device identifier in an example title. Decision pending; the value is not repeated here.
 - **F-09:** `metadata.json` describes a different application (`ZTE H186 DSL Statistics & Monitor`, capability `MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API`). It looks like an artefact of a generator and is not used by the integration.
 
 ### 7.6 Secret storage summary
@@ -566,9 +571,10 @@ open items F-01 (issue #39) and F-02 (issue #40) directly affect it.
 | F-03 | First four SID characters logged at debug level. | Niedrig | Open. |
 | F-04 | Connection-error messages with the base URL reach the HA log. | Niedrig | Open. |
 | F-05 | Login page and token GETs follow redirects (no `allow_redirects=False`), while SID-carrying requests do not. | Mittel | Open. Risk assessed as low because no SID is sent at that step, but cookies from the shared jar are sent (**Auswirkung unbelegt**). |
-| F-06 | Possible real serial number in `CHANGELOG.md` line 95. | Mittel | Open; to be checked. |
+| F-06 | Public device identifier in an example title of the CHANGELOG (entry 1.5.1, EN and DE). | Mittel | Open; decision pending. |
 | F-11 | Unauthorised session is kept without logout (issue #41). | Mittel | Open, see section 13. |
 | F-13 | Plain HTTP, one session, credentials in HA storage (threat model). | Hoch (inherent) | Documented in `SECURITY.md`; not fixable in the integration. |
+| F-14 | Logout POST (E8) carries the SID but follows redirects (no `allow_redirects=False`, `api.py` 341-348). Contradicts D-5 and L-4. | Mittel | Open. Redirect targets and effect **(unbelegt)**. |
 
 ## 8. Performance
 
@@ -644,7 +650,7 @@ Sources: commit subjects on `origin/main`, CHANGELOG, issues.
 | L-1 | Adding a field "to be safe" broke the login completely. Match the vendor's own web form exactly. | Fix in 1.3.0 (`_sessionTOKEN`), CHANGELOG 1.3.0. |
 | L-2 | An unlogged admin session blocks the next login. Logout belongs to the lifecycle, not only to unload. | 1.5.0 "The integration logs off from the modem"; `docs/IDENTITY.md`. |
 | L-3 | Keep the identity out of the address. Address and title were the wrong keys. | `docs/IDENTITY.md`, 1.5.0. |
-| L-4 | Redirects can leak cookies. Disable them on SID requests. | 1.7.1 security fix, `test_redirect_safety.py`. |
+| L-4 | Redirects can leak cookies. Disable them on SID requests. | 1.7.1 security fix, `test_redirect_safety.py`; the logout POST (E8) is not covered yet (F-14). |
 | L-5 | An error page is not a challenge. Validate the answer before hashing it. | 1.7.1 "A failing login-token endpoint", `test_token_endpoint.py`. |
 | L-6 | Missing values must be `None`, never `0`. | 1.3.0 "Missing line metrics report unknown instead of 0". |
 | L-7 | Diagnostics must be allow-listed, not deny-listed. | 1.6.0 fix, `DSL_RAW_KEYS`. |
@@ -722,11 +728,11 @@ Scale: A (very good) to E (insufficient). Based on the evidence in section 17.
 
 | # | Area | Target (Gold / own rule) | Current state | Gap | Priority | Source |
 |---|---|---|---|---|---|---|
-| G-1 | Bug | Unauthorised session is logged out | Kept, next login discards SID without logout | Session blocking risk | P1 | Issue #41, `api.py` 479-529 |
-| G-2 | HA deprecation | Dataclass device info | Dict items for `serial_number`, `hw_version`, `sw_version` on `main` | Deprecation warning in users' logs | P1 | Issue #39, `entity.py` 46-51 |
+| G-1 | Bug | Unauthorised session is logged out | Kept, next login discards SID without logout | Session blocking risk | P1 | Issue #41, PR #44, `api.py` 479-529 |
+| G-2 | HA deprecation | Dataclass device info | Dict items for `serial_number`, `hw_version`, `sw_version` on `main` | Deprecation warning in users' logs | P1 | Issue #39, PR #43, `entity.py` 46-51 |
 | G-3 | Tests | Green suite on release branch | 56 failures reported on `qa/categories-172` | Release gate not trustworthy | P1 | Issue #40 |
 | G-4 | Docs | Docs match code | Root `docs/HomeAssistant.md` describes removed package, secrets.yaml, `local_source_address()`, "no logout endpoint" | Wrong operating instructions | P1 | Section 16, F-07 |
-| G-5 | Privacy | No serials in public text | Possible serial-like title in CHANGELOG | Possible data exposure | P2 | F-06 |
+| G-5 | Privacy | No serials in public text | Public device identifier in a CHANGELOG example (open point) | Possible data exposure | P2 | F-06 |
 | G-6 | Logging | No SID fragment in logs | Four characters at debug level | Minor secret exposure | P2 | F-03 |
 | G-7 | Logging | No address in HA log | Base URL in some error messages | Minor privacy | P2 | F-04 |
 | G-8 | Parser | Anchored token parse | `\d+` first match | Fragile against firmware change | P2 | `api.py` 444-447 |
@@ -751,12 +757,12 @@ The integration is well engineered for a device with an undocumented web protoco
 
 | Priority | Action | Closes | Effort |
 |---|---|---|---|
-| P1 | Log off after a rejected login before raising the authorisation error; add the test that expects a logout request. | G-1, issue #41 | Small |
-| P1 | Merge the DeviceInfo fix (dataclass fields) and add the test for optional fields. | G-2, issue #39 | Small |
+| P1 | Log off after a rejected login before raising the authorisation error; add the test that expects a logout request. | G-1, issue #41, PR #44 | Small |
+| P1 | Merge the DeviceInfo fix (dataclass fields, PR #43) and add the test for optional fields. | G-2, issue #39 | Small |
 | P1 | Run the test suite on `main` on Linux or WSL; bisect the 56 failures; fix or document each. | G-3, issue #40 | Medium |
 | P1 | Rewrite or remove the root `docs/HomeAssistant.md` and link to this specification and `README.md`. | G-4, F-07 | Small |
 | P2 | Remove the SID prefix from the debug log line. | G-6, F-03 | Trivial |
-| P2 | Check the serial-like title in `CHANGELOG.md` line 95 and replace it with a placeholder if it is real. | G-5, F-06 | Trivial |
+| P2 | Decide on the public device identifier in the CHANGELOG (EN and DE) and replace it with a placeholder if needed. | G-5, F-06 | Trivial |
 | P2 | Anchor the login token regex (`^\s*\d+\s*$`) and add a test for a token with extra text. | G-8 | Small |
 | P2 | Remove the host from warnings that reach the HA log, or keep only the modem name. | G-7, F-04 | Small |
 | P2 | Decide CRC/FEC state class: keep `TOTAL_INCREASING` with a note, or use `TOTAL` after a verified reset test. | G-9, F-08 | Small |
@@ -778,12 +784,12 @@ The integration is well engineered for a device with an undocumented web protoco
 
 | ID | Issue | Status | Finding in this specification |
 |---|---|---|---|
-| F-01 | #39 DeviceInfo: optional fields set as dict items | **Open** (bug). On `origin/main`, `entity.py` still sets `device_info["serial_number"]`, `["hw_version"]`, `["sw_version"]`. The issue describes the fix as made on branch `qa/categories-172`; it is not on `main`. | Devices section 5.1; compliance table. |
+| F-01 | #39 DeviceInfo: optional fields set as dict items | **Open** (bug). On `origin/main`, `entity.py` still sets `device_info["serial_number"]`, `["hw_version"]`, `["sw_version"]`. The issue describes the fix as made on branch `qa/categories-172`; it is not on `main`. Fix: PR #43 (open). | Devices section 5.1; compliance table. |
 | F-02 | #40 Test suite on `qa/categories-172`: 56 failures | **Open** (bug). Not reproduced in this review (no Home Assistant test environment). | Section 9.4. |
 | F-05 | (not an issue) Unauthenticated GETs follow redirects | Open, observation from code (section 3.0). | Section 7.7. |
-| F-11 | #41 Unauthorised session is never logged off after a failed login | **Open** (bug, P1). Code confirmed on `main`: SID stored before the authorisation check (`api.py` 479-480); unauthorised session raises without logout (525-529); next login clears SID without logout (415). | Sections 3.3, 7.2, 13 G-1. |
+| F-11 | #41 Unauthorised session is never logged off after a failed login | **Open** (bug, P1; fix in PR #44, open). Code confirmed on `main`: SID stored before the authorisation check (`api.py` 479-480); unauthorised session raises without logout (525-529); next login clears SID without logout (415). | Sections 3.3, 7.2, 13 G-1. |
 
-Other findings with IDs F-03, F-04, F-06 to F-10, F-12, F-13 are listed in sections 7.7, 7.5, 5.2, 4 and 11.3.
+Other findings with IDs F-03, F-04, F-06 to F-10, F-12 to F-14 are listed in sections 7.7, 7.5, 5.2, 4, 11.3 and 3.10.
 
 Finding index (short):
 
@@ -798,6 +804,7 @@ Finding index (short):
 | F-10 | Private cross-module import | 2.2 |
 | F-12 | Later duplicate XML keys overwrite earlier ones without warning | 3.9 |
 | F-13 | Plain HTTP, single admin session, plain-text credentials in HA storage | 7.7 |
+| F-14 | Logout POST without redirect guard | 3.10, 7.7 |
 
 ## 16. Documentation Contradictions
 
@@ -836,7 +843,7 @@ Finding index (short):
 - Timing of the single-session blocking (RE-09): **(unbelegt)**.
 - Units of INP, interleave delay, error counter direction (RE-14): **(unbelegt)**.
 - Account lockout mechanism and threshold (RE-18): **(unbelegt)**.
-- Real serial-number status of the CHANGELOG example (F-06): **(unbelegt)**.
+- Public device identifier in the CHANGELOG (F-06): open point, decision pending.
 - Effect of plain-redirect GETs on cookie forwarding (F-05): **(unbelegt)**.
 - Behaviour of `scan_interval` values written directly to `data`: **Lücke**.
 - Performance and load figures: **Lücke**.
