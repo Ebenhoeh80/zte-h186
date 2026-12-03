@@ -31,7 +31,7 @@
 
 ### 2.1 Components and modules
 
-| Module (`custom_components/zte_h186/`) | Layer | Responsibility |
+| Module (`custom_components/zte_h186/`; line counts = non-blank lines) | Layer | Responsibility |
 |---|---|---|
 | `api.py` (603 lines) | Protocol / transport | HTTP client for the web UI: login handshake, session handling, device info, DSL data, logout; XML parser; value table `DSL_FIELDS`; host validation `validate_host`; size limits. |
 | `identity.py` (63) | Domain rules | Serial-number identity, generated vs. user-chosen titles, same-host comparison. |
@@ -286,7 +286,7 @@ sequenceDiagram
 | Parameters | None. |
 | Errors | `SessionTimeout` or non-200: treated as expired session (one re-login). If the repeat fails the same way: `ZteH186ProtocolError` ("did not return its device information", `api.py` 558-559). Modem error text: `ZteH186ProtocolError`. Serial missing or malformed: `ZteH186ProtocolError`. Connection or timeout: `ZteH186ConnectionError` (`api.py` 603-605). Max 256 KiB. |
 | Retry | One re-login and one repeat of E5 and E6 inside `async_get_device_info`. |
-| Session | Used once per setup by `__init__._async_ensure_identity` (`__init__.py` 91). A `ZteH186Error` there keeps the stored serial and setup continues (only a warning if none is stored; `__init__.py` 92-104). A serial that differs from the stored one raises `ConfigEntryError` `wrong_modem`. Also in the config flow validation (`config_flow.py` 108), where errors become `invalid_auth`, `cannot_connect` or `unknown`. |
+| Session | Used once per setup by `__init__._async_ensure_identity` (`__init__.py` 91). A `ZteH186Error` there keeps the stored serial and setup continues (only a warning if none is stored; `__init__.py` 92-104). A serial that differs from the stored one raises `ConfigEntryError` `wrong_modem`. Also in the config flow validation (`config_flow.py` 109-118), mapping in section 3.8. |
 
 ### 3.7 E7: DSL line data (the poll)
 
@@ -317,6 +317,8 @@ sequenceDiagram
 | `ConfigEntryError` `wrong_modem` or `duplicate_modem` (`__init__.py` 108-123) | Setup fails; client is closed (`__init__.py` 62-64) | Entry not loaded | Message only (translation key). |
 
 Auth refusals (`ZteH186AuthError`) release nothing in any branch of `coordinator.py` 79-95; the timeout and connection branches do not release the session either. Only protocol errors and successful polls release it, when `release_session` is on (F-11).
+
+Config-flow validation (`config_flow.py` 109-118, not part of the coordinator): `ZteH186AuthError` → `invalid_auth`; `ZteH186ConnectionError` → `cannot_connect`; any other `ZteH186Error` (for example `ZteH186ProtocolError`) → `cannot_connect`, with a logged warning; any other exception → `unknown`, with a logged traceback.
 
 Setup: a failed first refresh with `UpdateFailed` makes Home Assistant retry setup later (`ConfigEntryNotReady`, standard behaviour of `async_config_entry_first_refresh`; this is HA's behaviour, not verified in code tests).
 
@@ -622,7 +624,7 @@ open items F-01 (issue #39) and F-02 (issue #40) directly affect it.
 
 ### 9.4 Known state of the test suite
 
-Issue #40 reports 56 failing tests (176 passing) on branch `qa/categories-172`, with plain assertion failures in identity, init, release-session and sensor tests. The issue states that the failures are identical with and without the `DeviceInfo` change. Whether `main` is affected is **(unbelegt)**; the issue asks for a run on `main`.
+Issue #40 reports 56 failing tests (176 passing) on branch `qa/categories-172`, with plain assertion failures in identity, init, release-session and sensor tests. The issue states that the failures are identical with and without the `DeviceInfo` change. Whether `main` is affected is **(unbelegt)**; the issue asks for a run on `main`. PR #43 and PR #44 report 232 passed and 0 failed on `origin/main`; these are the PR authors' statements and were not reproduced in this review.
 
 ### 9.5 Mocking
 
@@ -730,7 +732,7 @@ Scale: A (very good) to E (insufficient). Based on the evidence in section 17.
 |---|---|---|---|---|---|---|
 | G-1 | Bug | Unauthorised session is logged out | Kept, next login discards SID without logout | Session blocking risk | P1 | Issue #41, PR #44, `api.py` 479-529 |
 | G-2 | HA deprecation | Dataclass device info | Dict items for `serial_number`, `hw_version`, `sw_version` on `main` | Deprecation warning in users' logs | P1 | Issue #39, PR #43, `entity.py` 46-51 |
-| G-3 | Tests | Green suite on release branch | 56 failures reported on `qa/categories-172` | Release gate not trustworthy | P1 | Issue #40 |
+| G-3 | Tests | Green suite on release branch | 56 failures reported on `qa/categories-172`; PR #43 and PR #44 report 232 passed, 0 failed on `origin/main` (authors' statement, not reproduced) | Release gate not trustworthy | P1 | Issue #40 |
 | G-4 | Docs | Docs match code | Root `docs/HomeAssistant.md` describes removed package, secrets.yaml, `local_source_address()`, "no logout endpoint" | Wrong operating instructions | P1 | Section 16, F-07 |
 | G-5 | Privacy | No serials in public text | Public device identifier in a CHANGELOG example (open point) | Possible data exposure | P2 | F-06 |
 | G-6 | Logging | No SID fragment in logs | Four characters at debug level | Minor secret exposure | P2 | F-03 |
@@ -784,8 +786,8 @@ The integration is well engineered for a device with an undocumented web protoco
 
 | ID | Issue | Status | Finding in this specification |
 |---|---|---|---|
-| F-01 | #39 DeviceInfo: optional fields set as dict items | **Open** (bug). On `origin/main`, `entity.py` still sets `device_info["serial_number"]`, `["hw_version"]`, `["sw_version"]`. The issue describes the fix as made on branch `qa/categories-172`; it is not on `main`. Fix: PR #43 (open). | Devices section 5.1; compliance table. |
-| F-02 | #40 Test suite on `qa/categories-172`: 56 failures | **Open** (bug). Not reproduced in this review (no Home Assistant test environment). | Section 9.4. |
+| F-01 | #39 DeviceInfo: optional fields set as dict items | **Open** (bug). On `origin/main`, `entity.py` still sets `device_info["serial_number"]`, `["hw_version"]`, `["sw_version"]`. Fix: PR #43 (branch `fix/deviceinfo-keyword-args`, open). | Devices section 5.1; compliance table. |
+| F-02 | #40 Test suite on `qa/categories-172`: 56 failures | **Open** (bug). Not reproduced in this review (no Home Assistant test environment). Whether `main` is affected is **(unbelegt)**; PR #43 and PR #44 report 232 passed, 0 failed on `origin/main` (authors' statement, not reproduced). | Section 9.4. |
 | F-05 | (not an issue) Unauthenticated GETs follow redirects | Open, observation from code (section 3.0). | Section 7.7. |
 | F-11 | #41 Unauthorised session is never logged off after a failed login | **Open** (bug, P1; fix in PR #44, open). Code confirmed on `main`: SID stored before the authorisation check (`api.py` 479-480); unauthorised session raises without logout (525-529); next login clears SID without logout (415). | Sections 3.3, 7.2, 13 G-1. |
 

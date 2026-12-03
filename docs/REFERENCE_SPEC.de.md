@@ -31,7 +31,7 @@
 
 ### 2.1 Komponenten und Module
 
-| Modul (`custom_components/zte_h186/`) | Schicht | Verantwortung |
+| Modul (`custom_components/zte_h186/`; Zeilenzahl = nicht leere Zeilen) | Schicht | Verantwortung |
 |---|---|---|
 | `api.py` (603 Zeilen) | Protokoll / Transport | HTTP-Client für die Weboberfläche: Login-Handshake, Sitzungsbehandlung, Gerätedaten, DSL-Daten, Logout; XML-Parser; Wertetabelle `DSL_FIELDS`; Hostprüfung `validate_host`; Größenbegrenzungen. |
 | `identity.py` (63) | Fachregeln | Identität über Seriennummer, generierte gegenüber vom Nutzer gewählten Titeln, Vergleich von Hosts. |
@@ -286,7 +286,7 @@ sequenceDiagram
 | Parameter | Keine. |
 | Fehler | `SessionTimeout` oder Status ungleich 200: als abgelaufene Sitzung behandelt (eine Neuanmeldung). Scheitert die Wiederholung ebenso: `ZteH186ProtocolError` ("did not return its device information", `api.py` 558-559). Fehlertext des Modems: `ZteH186ProtocolError`. Seriennummer fehlt oder ist ungültig: `ZteH186ProtocolError`. Verbindung oder Zeitlimit: `ZteH186ConnectionError` (`api.py` 603-605). Maximal 256 KiB. |
 | Wiederholung | Eine Neuanmeldung und eine Wiederholung von E5 und E6 innerhalb von `async_get_device_info`. |
-| Sitzung | Wird einmal je Einrichtung von `__init__._async_ensure_identity` genutzt (`__init__.py` 91). Ein `ZteH186Error` dort behält die gespeicherte Seriennummer, die Einrichtung läuft weiter (nur Warnung, wenn keine gespeichert ist; `__init__.py` 92-104). Eine abweichende Seriennummer löst `ConfigEntryError` `wrong_modem` aus. Ebenso bei der Prüfung im Config Flow (`config_flow.py` 108), wo Fehler zu `invalid_auth`, `cannot_connect` oder `unknown` werden. |
+| Sitzung | Wird einmal je Einrichtung von `__init__._async_ensure_identity` genutzt (`__init__.py` 91). Ein `ZteH186Error` dort behält die gespeicherte Seriennummer, die Einrichtung läuft weiter (nur Warnung, wenn keine gespeichert ist; `__init__.py` 92-104). Eine abweichende Seriennummer löst `ConfigEntryError` `wrong_modem` aus. Ebenso bei der Prüfung im Config Flow (`config_flow.py` 109-118), Zuordnung siehe 3.8. |
 
 ### 3.7 E7: DSL-Leitungsdaten (die Abfrage)
 
@@ -317,6 +317,8 @@ sequenceDiagram
 | `ConfigEntryError` `wrong_modem` oder `duplicate_modem` (`__init__.py` 108-123) | Einrichtung schlägt fehl; Client wird geschlossen (`__init__.py` 62-64) | Eintrag nicht geladen | Nur Meldung (Übersetzungsschlüssel). |
 
 Auth-Ablehnungen (`ZteH186AuthError`) geben in keinem Zweig von `coordinator.py` 79-95 die Sitzung frei; das gilt auch für die Zweige Zeitlimit und Verbindungsfehler. Nur Protokollfehler und erfolgreiche Abfragen geben die Sitzung frei, wenn `release_session` aktiv ist (F-11).
+
+Prüfung im Config Flow (`config_flow.py` 109-118, nicht Teil des Coordinators): `ZteH186AuthError` → `invalid_auth`; `ZteH186ConnectionError` → `cannot_connect`; jeder andere `ZteH186Error` (etwa `ZteH186ProtocolError`) → `cannot_connect`, mit protokollierter Warnung; jede andere Ausnahme → `unknown`, mit protokolliertem Traceback.
 
 Einrichtung: Ein fehlgeschlagene erste Aktualisierung mit `UpdateFailed` lässt Home Assistant die Einrichtung später erneut versuchen (`ConfigEntryNotReady`, Standardverhalten von `async_config_entry_first_refresh`; das ist Verhalten von HA, nicht durch die Tests des Repositorys geprüft).
 
@@ -622,7 +624,7 @@ Selbsteinschätzung. Die offenen Punkte F-01 (Issue #39) und F-02 (Issue #40) be
 
 ### 9.4 Bekannter Stand der Testsuite
 
-Issue #40 meldet 56 fehlschlagende Tests (176 bestanden) auf dem Branch `qa/categories-172`, mit einfachen Assertion-Fehlern in Identitäts-, Init-, Release-Session- und Sensortests. Laut Issue sind die Fehler mit und ohne die Änderung an `DeviceInfo` identisch. Ob `main` betroffen ist, ist **(unbelegt)**; das Issue fordert einen Lauf auf `main`.
+Issue #40 meldet 56 fehlschlagende Tests (176 bestanden) auf dem Branch `qa/categories-172`, mit einfachen Assertion-Fehlern in Identitäts-, Init-, Release-Session- und Sensortests. Laut Issue sind die Fehler mit und ohne die Änderung an `DeviceInfo` identisch. Ob `main` betroffen ist, ist **(unbelegt)**; das Issue fordert einen Lauf auf `main`. PR #43 und PR #44 melden auf `origin/main` 232 bestanden und 0 fehlgeschlagen; das sind Angaben der PR-Autoren und in dieser Prüfung nicht reproduziert.
 
 ### 9.5 Mocking
 
@@ -730,7 +732,7 @@ Skala: A (sehr gut) bis E (ungenügend). Grundlage sind die Belege in Abschnitt 
 |---|---|---|---|---|---|---|
 | G-1 | Fehler | Nicht autorisierte Sitzung wird abgemeldet | Bleibt bestehen; die nächste Anmeldung verwirft die SID ohne Logout | Risiko der Sitzungsblockade | P1 | Issue #41, PR #44, `api.py` 479-529 |
 | G-2 | HA-Deprecation | Gerätedaten als Dataclass | Wörterbucheinträge für `serial_number`, `hw_version`, `sw_version` auf `main` | Deprecation-Warnung im Nutzerprotokoll | P1 | Issue #39, PR #43, `entity.py` 46-51 |
-| G-3 | Tests | Grüne Suite auf dem Release-Branch | 56 Fehler gemeldet auf `qa/categories-172` | Release-Tor nicht vertrauenswürdig | P1 | Issue #40 |
+| G-3 | Tests | Grüne Suite auf dem Release-Branch | 56 Fehler gemeldet auf `qa/categories-172`; PR #43 und PR #44 melden 232 bestanden, 0 fehlgeschlagen auf `origin/main` (Angabe der PR-Autoren, nicht reproduziert) | Release-Tor nicht vertrauenswürdig | P1 | Issue #40 |
 | G-4 | Doku | Doku entspricht dem Code | Root-`docs/HomeAssistant.md` beschreibt entferntes Paket, `secrets.yaml`, `local_source_address()`, "kein Logout-Endpunkt" | Falsche Betriebsanleitung | P1 | Abschnitt 16, F-07 |
 | G-5 | Datenschutz | Keine Seriennummern im öffentlichen Text | Öffentliche Gerätekennung in einem CHANGELOG-Beispiel (offener Punkt) | Mögliche Datenpreisgabe | P2 | F-06 |
 | G-6 | Protokoll | Kein SID-Bruchstück im Protokoll | Vier Zeichen auf Debug-Ebene | Geringe Geheimnispreisgabe | P2 | F-03 |
@@ -784,8 +786,8 @@ Die Integration ist für ein Gerät mit undokumentiertem Web-Protokoll solide en
 
 | ID | Issue | Status | Befund in dieser Spezifikation |
 |---|---|---|---|
-| F-01 | #39 DeviceInfo: optionale Felder als Wörterbucheinträge | **Offen** (Fehler). Auf `origin/main` setzt `entity.py` weiterhin `device_info["serial_number"]`, `["hw_version"]`, `["sw_version"]`. Das Issue beschreibt die Korrektur auf dem Branch `qa/categories-172`; sie ist nicht auf `main`. Korrektur in PR #43 (offen). | Geräte in Abschnitt 5.1; Konformitätstabelle. |
-| F-02 | #40 Testsuite auf `qa/categories-172`: 56 Fehler | **Offen** (Fehler). In dieser Prüfung nicht reproduziert (keine Home-Assistant-Testumgebung). | Abschnitt 9.4. |
+| F-01 | #39 DeviceInfo: optionale Felder als Wörterbucheinträge | **Offen** (Fehler). Auf `origin/main` setzt `entity.py` weiterhin `device_info["serial_number"]`, `["hw_version"]`, `["sw_version"]`. Korrektur in PR #43 (Branch `fix/deviceinfo-keyword-args`, offen). | Geräte in Abschnitt 5.1; Konformitätstabelle. |
+| F-02 | #40 Testsuite auf `qa/categories-172`: 56 Fehler | **Offen** (Fehler). In dieser Prüfung nicht reproduziert (keine Home-Assistant-Testumgebung). Ob `main` betroffen ist, ist **(unbelegt)**; PR #43 und PR #44 melden 232 bestanden, 0 fehlgeschlagen auf `origin/main` (Angabe der PR-Autoren, nicht reproduziert). | Abschnitt 9.4. |
 | F-05 | (kein Issue) Nicht angemeldete GETs folgen Weiterleitungen | Offen, Beobachtung aus dem Code (Abschnitt 3.0). | Abschnitt 7.7. |
 | F-11 | #41 Nicht autorisierte Sitzung wird nach fehlgeschlagener Anmeldung nie abgemeldet | **Offen** (Fehler, P1; Korrektur in PR #44, offen). Code auf `main` bestätigt: SID wird vor der Autorisierungsprüfung gespeichert (`api.py` 479-480); nicht autorisierte Sitzung wird ohne Logout ausgelöst (525-529); die nächste Anmeldung verwirft die SID ohne Logout (415). | Abschnitte 3.3, 7.2, 13 G-1. |
 
