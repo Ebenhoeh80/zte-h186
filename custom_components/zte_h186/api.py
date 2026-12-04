@@ -523,6 +523,7 @@ class ZteH186ApiClient:
         # the DSL reference means the session is not authorized -> treat as an auth
         # failure so Home Assistant starts a reauth flow instead of retrying forever.
         if not authorized:
+            await self._async_logout_internal()
             raise ZteH186AuthError(
                 "The modem did not authorize the session after login. "
                 "Check the username and password."
