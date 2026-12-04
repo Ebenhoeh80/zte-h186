@@ -9,6 +9,12 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-04
+
+### Behoben
+- **Die Modem-Sitzung wird freigegeben, wenn eine Anmeldung nicht autorisiert bleibt.** Der H186 erlaubt nur eine Admin-Sitzung gleichzeitig. Wenn die Anmeldung eine Sitzungs-ID lieferte, die Statusseite die Autorisierung aber nicht bestätigte, blieb die Sitzung offen und blockierte spätere Anmeldungen bis zum Timeout. Der Client sendet jetzt die Abmeldung, bevor er den Authentifizierungsfehler auslöst. Behebt #41.
+- **Optionale `DeviceInfo`-Felder werden als Keyword-Argumente übergeben.** `DeviceInfo` ist in aktuellem Home Assistant ein Dataclass; das Setzen optionaler Felder als Dictionary-Einträge schlug fehl. Die optionalen Felder werden zuerst aufgebaut und per Konstruktor übergeben; unbekannte Werte bleiben weiterhin ausgespart, damit die Registry vorhandene Daten behält. Refs #39.
+
 ### Sicherheit
 - Stats Dashboard (`server.ts`, nicht Teil der Home-Assistant-Integration): Rate Limits hinzugefügt (600 Anfragen pro Minute allgemein, 20 pro Minute für `/api/modem/*`, da jede Modemanforderung eine Anmeldung durchführt und zu viele Anmeldungen das Modem sperren können). Nur in der Entwicklung wird `/api` begrenzt.
 
