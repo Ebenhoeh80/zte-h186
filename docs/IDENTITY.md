@@ -16,7 +16,7 @@ what was found about the modem itself.
 | **Network address** | stored in `data["host"]` only | **no**, it is data, not identity |
 
 Before 1.5.0 the identity was the address (`unique_id`, title and entity ids of older installations contain
-`192.168.10.2`), later the random id of the config entry. The first breaks with every new address; the
+`192.0.2.1`), later the random id of the config entry. The first breaks with every new address; the
 second survives an address change, but not removing and adding the integration again, and it identified
 the config entry, not the modem. A modem that was reached under two names (IP address and host name) was
 not recognised as one device.
