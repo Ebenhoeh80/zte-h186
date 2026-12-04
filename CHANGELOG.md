@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.3] - 2026-12-04
+
+### Fixed
+- **The modem session is released when a login stays unauthorized.** The H186 allows one admin session at a time. When the login returned a session id but the status page did not confirm authorization, the session was left open and blocked later logins until it timed out. The client now sends the log-off request before raising the authentication error. Fixes #41.
+- **Optional `DeviceInfo` fields are passed as keyword arguments.** `DeviceInfo` is a dataclass in current Home Assistant, so assigning optional fields as dictionary items failed. The optional fields are built first and passed to the constructor; unknown values are still omitted so the registry keeps existing data. Refs #39.
+
 ### Security
 - Stats dashboard (`server.ts`, not part of the Home Assistant integration): rate limits added (600 requests per minute in general, 20 per minute for `/api/modem/*`, since every modem request logs in and too many logins can lock the modem out). In development only `/api` is limited.
 
