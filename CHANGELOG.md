@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- Complete the German `README.de.md`: entity directory, supported devices and functions, data updates, automation examples, known limitations, troubleshooting, removal and security sections added, plus the missing i18n and contributing references. The German version now covers the same topics as the English one.
+
 ## [1.7.3] - 2026-12-04
 
 ### Fixed
