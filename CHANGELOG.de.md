@@ -9,6 +9,9 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Dokumentation
+- `README.de.md` vervollständigt: Entitätsübersicht, unterstützte Geräte und Funktionen, Datenaktualisierung, Automatisierungsbeispiele, bekannte Einschränkungen, Fehlerbehebung, Entfernen und Sicherheit ergänzt, dazu die fehlenden i18n- und Contributing-Verweise. Die deutsche Fassung deckt jetzt dieselben Themen ab wie die englische.
+
 ## [1.7.3] - 2026-12-04
 
 ### Behoben
