@@ -50,5 +50,5 @@ class ZteH186Entity(CoordinatorEntity[ZteH186DataUpdateCoordinator]):
             model=(info.model if info else None) or MODEL,
             name="ZTE H186",
             configuration_url=coordinator.client.base_url,
-            **optional,
+            **optional,  # type: ignore[misc]  # TypedDict on HA 2026.2 (CI pin), dataclass on newer HA
         )
