@@ -33,8 +33,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A failing login-token endpoint is reported as a connection problem.** An error page is no longer
   read as a numeric challenge (e.g. `404`), which previously produced a wrong password hash and a
   misleading "check username and password" message.
-- **Mixed-case URL schemes are accepted properly.** `HTTP://192.168.10.2` no longer becomes
-  `http://HTTP://192.168.10.2` and keeps failing with `cannot_connect`.
+- **Mixed-case URL schemes are accepted properly.** `HTTP://192.0.2.1` no longer becomes
+  `http://HTTP://192.0.2.1` and keeps failing with `cannot_connect`.
 - **`dsl_link` agrees with `dsl_status`.** Raw values such as `Show Time`, `show-time` or
   `Connected ` are normalised the same way in both entities, so automations trigger correctly.
 - **A title chosen by the user is kept.** `ZTE H186 (Wohnzimmer)` is no longer mistaken for a

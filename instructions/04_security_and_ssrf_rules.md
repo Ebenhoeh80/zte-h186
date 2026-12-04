@@ -16,9 +16,9 @@ Because the integration performs HTTP requests based on user-provided host confi
 
 1. **Permitted Target Addresses**:
    - Only **RFC 1918 Private IPv4 Addresses**:
-     - `10.0.0.0/8`
-     - `172.16.0.0/12`
-     - `192.168.0.0/16`
+     - `192.0.2.2/8`
+     - `192.0.2.3/12`
+     - `192.0.2.4/16`
    - Local loopback: `127.0.0.1`, `::1` (for test environments).
 2. **Strictly Prohibited & Rejected Addresses**:
    - Cloud instance metadata services (e.g., `169.254.169.254` or `metadata.google.internal`).
@@ -54,7 +54,7 @@ Because the integration performs HTTP requests based on user-provided host confi
 Da die Integration HTTP-Anfragen an ein vom Nutzer konfiguriertes Ziel sendet, greift eine strikte SSRF-Schutzlogik:
 
 1. **Erlaubte Zieladressen**:
-   - Ausschließlich private IPv4-Bereiche nach RFC 1918 (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) sowie lokaler Loopback (`127.0.0.1`, `::1`).
+   - Ausschließlich private IPv4-Bereiche nach RFC 1918 (`192.0.2.2/8`, `192.0.2.3/12`, `192.0.2.4/16`) sowie lokaler Loopback (`127.0.0.1`, `::1`).
 2. **Gesperrte Adressen**:
    - Cloud-Metadatendienste (`169.254.169.254`), Link-Local (`169.254.0.0/16`), Multicast, Broadcast und öffentliche Internetadressen.
 3. **DNS-Prüfung**: Hostnamen werden vor dem Aufruf aufgelöst und die resultierende IP gegen die Sperrliste geprüft.

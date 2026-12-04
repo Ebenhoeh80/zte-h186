@@ -33,8 +33,8 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Ein fehlerhafter Login-Token-Endpunkt wird als Verbindungsproblem gemeldet.** Eine Fehlerseite wird nicht mehr
   als numerische Challenge gelesen (z. B. `404`), was zuvor einen falschen Passwort-Hash und
   eine irreführende Meldung "check username and password" erzeugte.
-- **URL-Schemas mit gemischter Groß-/Kleinschreibung werden korrekt akzeptiert.** `HTTP://192.168.10.2` wird nicht mehr zu
-  `http://HTTP://192.168.10.2` und schlägt weiterhin mit `cannot_connect` fehl.
+- **URL-Schemas mit gemischter Groß-/Kleinschreibung werden korrekt akzeptiert.** `HTTP://192.0.2.1` wird nicht mehr zu
+  `http://HTTP://192.0.2.1` und schlägt weiterhin mit `cannot_connect` fehl.
 - **`dsl_link` stimmt mit `dsl_status` überein.** Rohwerte wie `Show Time`, `show-time` oder
   `Connected ` werden in beiden Entities auf dieselbe Weise normalisiert, sodass Automations korrekt auslösen.
 - **Ein vom Benutzer gewählter Titel wird beibehalten.** `ZTE H186 (Wohnzimmer)` wird nicht mehr als
