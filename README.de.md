@@ -13,9 +13,9 @@
 [![GitHub Release](https://img.shields.io/github/v/release/Ebenhoeh80/zte-h186)](https://github.com/Ebenhoeh80/zte-h186/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Quality Scale: Gold](https://img.shields.io/badge/Quality%20Scale-Gold-ffd700.svg)](https://developers.home-assistant.io/docs/core/integration-quality-scale/)
-[![Languages: en, de, fr, es](https://img.shields.io/badge/Languages-en%20%7C%20de%20%7C%20fr%20%7C%20es-brightgreen.svg)](#internationalisierung-i18n)
+[![Languages: en, de, fr, es](https://img.shields.io/badge/Languages-en%20%7C%20de%20%7C%20fr%20%7C%20es-brightgreen.svg)](#-internationalisierung-i18n)
 
-[English](README.md) | [Deutsch](README.de.md) | [Français](README.fr.md) | [Español](README.es.md)
+[English](README.md) · **Deutsch** · [Français](README.fr.md) · [Español](README.es.md)
 
 Eine native, asynchrone Home Assistant Custom Integration für das **ZTE H186 DSL-Modem**. Liest DSL-Leitungstelemetrie (Sync-Raten, Störabstandsmargen SNR, Leitungsdämpfung, CRC/FEC-Fehlerzähler, Übertragungsprofil und Showtime-Laufzeit) in Echtzeit direkt aus der lokalen Weboberfläche des Modems aus.
 

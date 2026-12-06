@@ -11,6 +11,7 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Dokumentation
 - `README.de.md` vervollständigt: Entitätsübersicht, unterstützte Geräte und Funktionen, Datenaktualisierung, Automatisierungsbeispiele, bekannte Einschränkungen, Fehlerbehebung, Entfernen und Sicherheit ergänzt, dazu die fehlenden i18n- und Contributing-Verweise. Die deutsche Fassung deckt jetzt dieselben Themen ab wie die englische.
+- Sprachleiste und Badge-Anker in `README.md`, `README.de.md`, `README.fr.md` und `README.es.md` angeglichen; die französische und spanische README haben jetzt dieselben Abschnitte wie die englische (Entitätsübersicht, unterstützte Geräte und Funktionen, Datenaktualisierung, Anwendungsfälle, bekannte Einschränkungen, Fehlerbehebung, Entfernen, i18n, Sicherheit und Architektur). Der englische Verkabelungslink zeigt auf `docs/en/HomeAssistant.md`.
 
 ## [1.7.3] - 2026-12-04
 
