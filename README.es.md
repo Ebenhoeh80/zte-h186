@@ -248,6 +248,8 @@ Copyright (C) 2026 Daniel Ebenhöh.
 **Desarrollo y mantengo esta integración en mi tiempo libre y asumo los costes de funcionamiento — mi tiempo, la electricidad y las herramientas de desarrollo y el equipamiento informático que utilizo — de mi propio bolsillo.**
 Si te ahorra tiempo o problemas, una pequeña propina voluntaria ayuda a mantener el proyecto en marcha. Cada aportación, por pequeña que sea, se agradece enormemente. ¡Gracias! 🙏
 
+El patrocinio es voluntario y no da derecho a soporte, funciones ni tiempos de respuesta.
+
 </div>
 
 [![Sponsor en GitHub](https://img.shields.io/badge/%E2%9D%A4%20Sponsor%20en%20GitHub-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Ebenhoeh80)
