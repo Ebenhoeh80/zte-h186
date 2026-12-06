@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Documentation
 - Complete the German `README.de.md`: entity directory, supported devices and functions, data updates, automation examples, known limitations, troubleshooting, removal and security sections added, plus the missing i18n and contributing references. The German version now covers the same topics as the English one.
 - Language bar and badge anchors aligned in `README.md`, `README.de.md`, `README.fr.md` and `README.es.md`; the French and Spanish READMEs now have the same sections as the English one (entity directory, supported devices and functions, data updates, use cases, known limitations, troubleshooting, removal, i18n, security and architecture). The English cabling link points to `docs/en/HomeAssistant.md`.
+- The GitHub Sponsors link (`github: Ebenhoeh80`) is added to `.github/FUNDING.yml`, so the repository shows the Sponsor button.
 
 ## [1.7.3] - 2026-12-04
 
