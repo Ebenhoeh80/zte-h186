@@ -7,6 +7,8 @@
 
 [English](../en/HomeAssistant.md) | [Deutsch](../de/HomeAssistant.md) | [Français](../fr/HomeAssistant.md) | [Español](HomeAssistant.md)
 
+> **Nota histórica:** Esta página describe una configuración heredada y el contexto de hardware. Para la arquitectura y la API actuales, consulte [Arquitectura](../ARCHITECTURE.md) y [Referencia de API](../API.md). Compruebe el protocolo y las entidades contra el código vigente.
+
 ---
 
 ## Propósito y Alcance

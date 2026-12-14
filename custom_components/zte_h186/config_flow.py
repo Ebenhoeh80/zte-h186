@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.config_entries import (
     ConfigEntry,
@@ -180,7 +180,7 @@ class ZteH186ConfigFlow(ConfigFlow, domain=DOMAIN):
         suggested = dict(user_input or {})
         if self._discovered_host and CONF_HOST not in suggested:
             suggested[CONF_HOST] = self._discovered_host
-        schema = self.add_suggested_values_to_schema(STEP_USER_DATA_SCHEMA, suggested)
+        schema = self.add_suggested_values_to_schema(cast(Any, STEP_USER_DATA_SCHEMA), suggested)
 
         return self.async_show_form(
             step_id="user",
@@ -266,7 +266,9 @@ class ZteH186ConfigFlow(ConfigFlow, domain=DOMAIN):
             }
         )
 
-        schema = self.add_suggested_values_to_schema(reconfigure_schema, user_input or {})
+        schema = self.add_suggested_values_to_schema(
+            cast(Any, reconfigure_schema), user_input or {}
+        )
 
         return self.async_show_form(
             step_id="reconfigure",
@@ -297,14 +299,17 @@ class ZteH186ConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_USERNAME,
-                        default=reauth_entry.data.get(CONF_USERNAME, DEFAULT_USERNAME),
-                    ): cv.string,
-                    vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
-                }
+            data_schema=cast(
+                Any,
+                vol.Schema(
+                    {
+                        vol.Required(
+                            CONF_USERNAME,
+                            default=reauth_entry.data.get(CONF_USERNAME, DEFAULT_USERNAME),
+                        ): cv.string,
+                        vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
+                    }
+                ),
             ),
             errors=errors,
             description_placeholders={"host": reauth_entry.data[CONF_HOST]},
@@ -349,4 +354,4 @@ class ZteH186OptionsFlowHandler(OptionsFlowWithReload):
             }
         )
 
-        return self.async_show_form(step_id="init", data_schema=options_schema)
+        return self.async_show_form(step_id="init", data_schema=cast(Any, options_schema))

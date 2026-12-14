@@ -2,9 +2,10 @@
 
 [English](REFERENCE_SPEC.md) | [Deutsch](REFERENCE_SPEC.de.md)
 
-> **Geltungsbereich und Stand.** Dieses Dokument beschreibt die Home-Assistant-Custom-Integration
-> `custom_components/zte_h186` (Domäne `zte_h186`) wie sie auf `origin/main` im Commit `f97a6d0`
-> liegt (Merge von PR #38, 2026-12-01), Manifest-Version `1.7.2`, Tag `v1.7.2`.
+> **Geltungsbereich und Stand.** Dies ist die ausführliche historische Referenzspezifikation für die
+> Home-Assistant-Custom-Integration `custom_components/zte_h186` (Domäne `zte_h186`). Für aktuelle
+> Architektur und API gelten [`ARCHITECTURE.de.md`](ARCHITECTURE.de.md) und [`API.de.md`](API.de.md).
+> Frühere Versions- und Issue-Aussagen unten wurden nicht für jeden späteren Commit erneut geprüft.
 > Jede technische Aussage ist auf eine Quelle in Abschnitt 17 zurückgeführt. Aussagen, die die
 > Quellen nicht belegen, sind mit **(unbelegt)** (nicht belegt) oder als **Lücke** markiert.
 > Die Datei `docs/HomeAssistant.md` im Repository beschreibt einen älteren, teilweise anderen
@@ -24,7 +25,7 @@
 | **Home Assistant** | Mindestversion `2025.8.0` (`hacs.json`). Abhängigkeiten: das mit Home Assistant gelieferte `aiohttp` und `yarl`; `requirements` im Manifest ist leer (`manifest.json`, `requirements.txt`). |
 | **Funktionen** | Config Flow (Benutzer, DHCP-Erkennung, Rekonfiguration, Neuanmeldung), Options Flow (Abfrageintervall 15-600 s, Sitzung nach jedem Abruf freigeben), 27 Sensoren, 2 Binärsensoren, 1 Aktualisierungs-Button, Diagnose, vier Sprachen (en, de, fr, es). |
 | **Verhalten** | Nur lesend. Ein Coordinator, eine Abfrage pro Intervall (Standard 60 s). Geräte und Entitäten werden über die **Seriennummer** des Modems identifiziert, nicht über die Adresse (`docs/IDENTITY.md`). |
-| **Reifegrad** | Selbst erklärte Home-Assistant-**Gold**-Stufe (`manifest.json` `quality_scale: gold`, `quality_scale.yaml`). In dieser Prüfung nicht unabhängig verifiziert. Version `1.7.2` veröffentlicht; der Abschnitt Unreleased enthält nur Änderungen am Companion-Dashboard (CHANGELOG). Drei offene Issues: #39, #40, #41 (Abschnitt 15); die Korrekturen stehen in den offenen PRs #43 (zu #39) und #44 (zu #41). |
+| **Reifegrad** | Home-Assistant-**Gold**-Stufe (`manifest.json` `quality_scale: gold`, `quality_scale.yaml`). Aktuelle Release-Metadaten und Änderungen stehen in `CHANGELOG.md`; offene GitHub-Issues und Pull Requests müssen zum Prüfzeitpunkt auf GitHub geprüft werden. |
 | **Gesamtnote** | **B-** (Abschnitt 12). |
 
 ## 2. Architektur

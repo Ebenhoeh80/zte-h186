@@ -13,6 +13,8 @@ Welcome to the technical documentation repository for the **ZTE H186 DSL Modem I
 
 ## 🇬🇧 English Documentation
 
+- **[Architecture](ARCHITECTURE.md)**: System boundaries, component responsibilities, runtime and lifecycle flows.
+- **[API and Protocol Reference](API.md)**: Home Assistant interfaces, modem endpoints, login payload, session rules and limits.
 - **[Home Assistant Integration & Cabling Guide](en/HomeAssistant.md)**: Physical port wiring (Red WAN, Yellow LAN, Grey DSL), local management IP configuration, Home Assistant UI Config Flow setup, entity directory, and secrets.
 - **[Setup & Credential Methods](en/Setup.md)**: Credential configuration via JSON files, CLI flags, Environment variables, Age-encrypted at-rest files, and Home Assistant UI.
 - **[Modem Protocol](en/Protocol.md)**: Reverse-engineered 5-step authentication sequence, session token decoding, and DSL XML endpoint details.
@@ -22,6 +24,8 @@ Welcome to the technical documentation repository for the **ZTE H186 DSL Modem I
 
 ## 🇩🇪 Deutsche Dokumentation
 
+- **[Architektur](ARCHITECTURE.de.md)**: Systemgrenzen, Komponentenverantwortung, Laufzeit- und Lifecycle-Abläufe.
+- **[API- und Protokollreferenz](API.de.md)**: Home-Assistant-Schnittstellen, Modem-Endpunkte, Login-Payload, Sitzungsregeln und Grenzen.
 - **[Home-Assistant-Integration & Verkabelungsanleitung](de/HomeAssistant.md)**: Physische Portverkabelung (Rot WAN, Gelb LAN, Grau DSL), Zuweisung fester Verwaltungs-IPs, UI Config Flow in Home Assistant, Entitätenübersicht und Secrets.
 - **[Einrichtung & Zugangsdaten-Methoden](de/Setup.md)**: Konfiguration über JSON-Dateien, CLI-Argumente, Umgebungsvariablen, Age-Verschlüsselung und Home Assistant UI.
 - **[Modem-Protokoll](de/Protocol.md)**: Dokumentation des 5-stufigen Anmeldeprozesses, Session-Token-Dekodierung und DSL-XML-Endpunkte.

@@ -10,11 +10,11 @@ encrypted files described in [Setup](SETUP.md).
 
 All requests share one cookie jar:
 
-1. Load the login page and decode its JavaScript session token.
+1. Load the login page and validate its JavaScript session-token variable.
 2. Request the login token from
    `/function_module/login_module/login_page/logintoken_lua.lua`.
 3. Submit the administrator name, the SHA-256 hash of the password followed
-   by the login token, the login action, and the page session token.
+   by the login token, and the login action. Do not send `_sessionTOKEN`.
 4. Load the DSL status page:
    `getpage.lua?pid=1002&nextpage=Internet_AdminInternetStatus_DSL_t.lp`.
 5. Request `/common_page/internet_dsl_interface_lua.lua` with the same session

@@ -7,6 +7,8 @@
 
 [English](../en/HomeAssistant.md) | [Deutsch](HomeAssistant.md) | [Français](../fr/HomeAssistant.md) | [Español](../es/HomeAssistant.md)
 
+> **Historischer Hinweis:** Diese Seite beschreibt Legacy-Einrichtung und Hardware-Kontext. Für die aktuelle Architektur und API gelten [Architektur](../ARCHITECTURE.de.md) und [API-Referenz](../API.de.md). Protokoll- und Entitätsdetails bitte gegen den Integrationsquelltext prüfen.
+
 ---
 
 ## Zweck und Umfang
