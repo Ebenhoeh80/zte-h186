@@ -228,12 +228,12 @@ export default function App() {
             {/* Download Release ZIP */}
             <a
               href="/api/download/release-zip"
-              download="zte-h186-v1.3.0.zip"
+              download="zte_h186.zip"
               className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20"
-              title="Release-Paket (v1.3.0.zip) herunterladen"
+              title="Aktuelles Release-Paket (zte_h186.zip) herunterladen"
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Release ZIP (v1.3.0)</span>
+              <span className="hidden md:inline">Latest Release ZIP</span>
             </a>
 
             {/* Refresh Button */}
@@ -907,7 +907,7 @@ export default function App() {
                 {
                   step: 3,
                   title: '3. SHA-256 Hash berechnen & Formular senden',
-                  req: `POST http://${host}/ (Username=admin, Password=SHA256(pwd+token), _sessionTOKEN)`,
+                  req: `POST http://${host}/ (Username=admin, Password=SHA256(pwd+token), action=login)`,
                   desc: 'Authentifiziert die Sitzung. Das Modem setzt das Cookie SID. Erfolgreich bei HTTP 200/302 und erhaltener SID.',
                   tag: 'Authentication',
                 },
@@ -922,7 +922,7 @@ export default function App() {
                   step: 5,
                   title: '5. DSL-XML Daten abrufen & parsen',
                   req: `GET http://${host}/common_page/internet_dsl_interface_lua.lua?_=<timestamp>`,
-                  desc: 'Referer: Statusseite, Header: X-Requested-With: XMLHttpRequest. Liefert XML mit allen 26 Parametern (ParaName/ParaValue).',
+                  desc: 'Referer: Statusseite, Header: X-Requested-With: XMLHttpRequest. Liefert XML-Name-/Wertepaare für die DSL-Telemetrie (ParaName/ParaValue).',
                   tag: 'XML Payload',
                 },
               ].map((step) => {
@@ -1022,7 +1022,7 @@ export default function App() {
           </div>
           <div className="flex items-center gap-4">
             <span className="text-slate-500">MIT</span>
-            <span className="text-slate-500">HACS Quality Scale: Bronze</span>
+            <span className="text-slate-500">HACS Quality Scale: Gold</span>
           </div>
         </div>
       </footer>

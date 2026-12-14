@@ -9,6 +9,17 @@ dieses Projekt folgt [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-14
+
+### Behoben
+- **CLI und Begleit-Dashboard verwenden jetzt den bestätigten Login-Payload.** `_sessionTOKEN` wird beim Login nicht mehr gesendet; es konnte dazu führen, dass die Modem-Firmware eine nicht autorisierte SID ausstellt. Die `_sessionTmpToken`-Variable der Login-Seite bleibt dort, wo erforderlich, als Protokollmarker geprüft.
+- Die Oberfläche des Begleit-Dashboards bewirbt nicht mehr das veraltete Release-Archiv `v1.3.0` oder eine veraltete Bronze-Qualitätsstufe.
+
+### Geändert
+- `lucide-react`, Vite und `@vitejs/plugin-react` auf die durch die Repository-Prüfungen geprüften aktuellen Patch-/Minor-Stände aktualisiert.
+- Englische und deutsche Architektur- sowie API-/Protokoll-Referenzseiten ergänzt und im Dokumentationsindex verlinkt.
+- Legacy-Seiten zu Home Assistant und die historische Referenzspezifikation ausdrücklich als historischen Kontext gekennzeichnet, damit aktuelle Einrichtung und Protokolldetails nicht aus veralteten Seiten abgeleitet werden.
+
 ### Dokumentation
 - `README.de.md` vervollständigt: Entitätsübersicht, unterstützte Geräte und Funktionen, Datenaktualisierung, Automatisierungsbeispiele, bekannte Einschränkungen, Fehlerbehebung, Entfernen und Sicherheit ergänzt, dazu die fehlenden i18n- und Contributing-Verweise. Die deutsche Fassung deckt jetzt dieselben Themen ab wie die englische.
 - Sprachleiste und Badge-Anker in `README.md`, `README.de.md`, `README.fr.md` und `README.es.md` angeglichen; die französische und spanische README haben jetzt dieselben Abschnitte wie die englische (Entitätsübersicht, unterstützte Geräte und Funktionen, Datenaktualisierung, Anwendungsfälle, bekannte Einschränkungen, Fehlerbehebung, Entfernen, i18n, Sicherheit und Architektur). Der englische Verkabelungslink zeigt auf `docs/en/HomeAssistant.md`.

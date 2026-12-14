@@ -11,9 +11,9 @@ Le client utilise la session de l'interface web existante du modem pour effectue
 
 ## Séquence des Requêtes
 
-1. Chargement de la page d'accueil et décodage du jeton de session JavaScript (`_sessionTmpToken`) contenant des échappements hexadécimaux.
+1. Chargement de la page d'accueil et vérification de la variable JavaScript `_sessionTmpToken`.
 2. Récupération du jeton défi (challenge) numérique depuis `/function_module/login_module/login_page/logintoken_lua.lua`.
-3. Calcul du hachage SHA-256 du mot de passe avec le jeton défi et envoi avec le jeton de session.
+3. Calcul du hachage SHA-256 du mot de passe avec le jeton défi puis envoi du nom d'utilisateur, du hachage et de l'action. Ne pas envoyer `_sessionTOKEN`.
 4. Chargement de la page d'état DSL : `getpage.lua?pid=1002&nextpage=Internet_AdminInternetStatus_DSL_t.lp`.
 5. Requête sur `/common_page/internet_dsl_interface_lua.lua` avec la session authentifiée.
 

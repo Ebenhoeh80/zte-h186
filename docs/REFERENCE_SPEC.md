@@ -2,9 +2,10 @@
 
 [English](REFERENCE_SPEC.md) | [Deutsch](REFERENCE_SPEC.de.md)
 
-> **Scope and status.** This document describes the Home Assistant custom integration
-> `custom_components/zte_h186` (domain `zte_h186`) as it is on `origin/main` at commit `f97a6d0`
-> (merge of PR #38, 2026-12-01), manifest version `1.7.2`, tag `v1.7.2`.
+> **Scope and status.** This is the long-form historical reference specification for the Home Assistant
+> custom integration `custom_components/zte_h186` (domain `zte_h186`). For the current architecture and
+> API, use [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`API.md`](API.md). Historical version and issue
+> statements below have not been independently rerun for every later commit.
 > Every technical statement is traced to a source named in section 17. Statements that the
 > sources do not back are marked **(unbelegt)** (not evidenced) or as a **Lücke** (gap).
 > The repository's `docs/HomeAssistant.md` describes an older, partly different setup; where
@@ -24,7 +25,7 @@
 | **Home Assistant** | Minimum `2025.8.0` (`hacs.json`). Dependencies: Home Assistant's bundled `aiohttp` and `yarl`; `requirements` in the manifest is empty (`manifest.json`, `requirements.txt`). |
 | **Functions** | Config flow (user, DHCP discovery, reconfigure, re-authentication), options flow (poll interval 15-600 s, release session after each update), 27 sensors, 2 binary sensors, 1 refresh button, diagnostics, four languages (en, de, fr, es). |
 | **Behaviour** | Read-only. One coordinator, one poll per interval (default 60 s). Devices and entities are identified by the modem's **serial number**, not by its address (`docs/IDENTITY.md`). |
-| **Maturity** | Self-declared Home Assistant **Gold** (`manifest.json` `quality_scale: gold`, `quality_scale.yaml`). Not independently verified in this review. Version `1.7.2` released; Unreleased section contains only companion-dashboard changes (CHANGELOG). Three open issues: #39, #40, #41 (section 15); fixes are in open PRs #43 (for #39) and #44 (for #41). |
+| **Maturity** | Home Assistant **Gold** (`manifest.json` `quality_scale: gold`, `quality_scale.yaml`). Current release metadata and changelog live in `CHANGELOG.md`; open GitHub issues and pull requests must be checked from GitHub at review time. |
 | **Overall grade** | **B-** (section 12). |
 
 ## 2. Architecture

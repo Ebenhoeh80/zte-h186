@@ -7,6 +7,8 @@
 
 [English](../en/HomeAssistant.md) | [Deutsch](../de/HomeAssistant.md) | [Français](HomeAssistant.md) | [Español](../es/HomeAssistant.md)
 
+> **Note historique:** Cette page couvre une ancienne configuration et des informations matérielles. Pour l'architecture et l'API actuelles, consultez [Architecture](../ARCHITECTURE.md) et [Référence API](../API.md). Vérifiez les détails du protocole et des entités dans le code actuel.
+
 ---
 
 ## Objet et Portée

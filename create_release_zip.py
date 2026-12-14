@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import zipfile
 
+
 def create_zip():
     base_dir = Path(__file__).resolve().parent
     public_dir = base_dir / "public"
@@ -46,6 +47,7 @@ def create_zip():
                         zip_file.write(full_path, arcname=str(rel_path))
 
     print(f"Created release zip: {zip_path} ({zip_path.stat().st_size} bytes)")
+
 
 if __name__ == "__main__":
     create_zip()

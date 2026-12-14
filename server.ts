@@ -232,9 +232,8 @@ app.post('/api/modem/stats', async (req: Request, res: Response) => {
       throw new Error('Session token not found on modem login page.');
     }
 
-    // Decode hex string
-    const hexBytes = match[1].replace(/\\x/g, '');
-    const sessionToken = Buffer.from(hexBytes, 'hex').toString('ascii');
+    // The page-session variable is validated for protocol compatibility only:
+    // this firmware does not accept _sessionTOKEN in the login form.
 
     // Step 2: GET logintoken
     const tokenResp = await fetch(`${baseUrl}/function_module/login_module/login_page/logintoken_lua.lua`, {
@@ -255,7 +254,6 @@ app.post('/api/modem/stats', async (req: Request, res: Response) => {
     formParams.append('Username', username);
     formParams.append('Password', passHash);
     formParams.append('action', 'login');
-    formParams.append('_sessionTOKEN', sessionToken);
 
     const loginResp = await fetch(`${baseUrl}/`, {
       method: 'POST',
@@ -441,7 +439,7 @@ app.post('/api/modem/test-protocol', async (req: Request, res: Response) => {
 app.get('/api/hacs/files', (_req: Request, res: Response) => {
   const files = [
     { path: 'custom_components/zte_h186/__init__.py', description: 'Core component initialization and entry setup' },
-    { path: 'custom_components/zte_h186/manifest.json', description: 'HACS and Home Assistant manifest with Bronze Quality Scale' },
+    { path: 'custom_components/zte_h186/manifest.json', description: 'HACS and Home Assistant manifest with Gold Quality Scale' },
     { path: 'custom_components/zte_h186/const.py', description: 'Domain constants, configuration keys, and defaults' },
     { path: 'custom_components/zte_h186/api.py', description: 'Asynchronous aiohttp client with 5-step ZTE handshake' },
     { path: 'custom_components/zte_h186/coordinator.py', description: 'DataUpdateCoordinator with options-aware polling' },

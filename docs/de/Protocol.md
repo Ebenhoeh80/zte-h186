@@ -13,9 +13,9 @@ Der Client nutzt die bestehende Weboberflächen-Sitzung des Modems für reine Le
 
 Alle HTTP-Anfragen teilen sich ein gemeinsames Cookie-Jar:
 
-1. Laden der Startseite und Dekodieren des JavaScript-Session-Tokens (`_sessionTmpToken`) mit Hex-Escapes.
+1. Laden der Startseite und Prüfen der JavaScript-Session-Tokenvariable (`_sessionTmpToken`).
 2. Abruf des numerischen Challenge-Tokens von `/function_module/login_module/login_page/logintoken_lua.lua`.
-3. Berechnung des SHA-256-Hashes aus Passwort und Challenge-Token; Senden von Benutzername, Hash, Aktion und Session-Token an den Login-Handler.
+3. Berechnung des SHA-256-Hashes aus Passwort und Challenge-Token; Senden von Benutzername, Hash und Aktion an den Login-Handler. `_sessionTOKEN` darf nicht gesendet werden.
 4. Laden der DSL-Statusseite: `getpage.lua?pid=1002&nextpage=Internet_AdminInternetStatus_DSL_t.lp`.
 5. Abrufen von `/common_page/internet_dsl_interface_lua.lua` mit denselben Sitzungscookies und der Statusseite als HTTP-Referer.
 

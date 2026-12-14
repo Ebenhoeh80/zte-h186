@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.4] - 2026-12-14
+
+### Fixed
+- **The CLI and companion dashboard now use the confirmed login payload.** `_sessionTOKEN` is no longer sent during login; it could cause the modem firmware to return an unauthorized SID. The login page variable remains validated as a protocol marker where required.
+- The companion dashboard UI no longer advertises the obsolete `v1.3.0` release archive or an outdated Bronze quality-scale label.
+
+### Changed
+- Updated `lucide-react`, Vite and `@vitejs/plugin-react` to the current patch/minor dependency lines reviewed by the repository checks.
+- Added English and German architecture and API/protocol reference pages and linked them from the documentation index.
+- Marked legacy Home Assistant pages and the historical reference specification explicitly as historical context, preventing current setup and protocol details from being inferred from outdated pages.
+
 ### Documentation
 - Complete the German `README.de.md`: entity directory, supported devices and functions, data updates, automation examples, known limitations, troubleshooting, removal and security sections added, plus the missing i18n and contributing references. The German version now covers the same topics as the English one.
 - Language bar and badge anchors aligned in `README.md`, `README.de.md`, `README.fr.md` and `README.es.md`; the French and Spanish READMEs now have the same sections as the English one (entity directory, supported devices and functions, data updates, use cases, known limitations, troubleshooting, removal, i18n, security and architecture). The English cabling link points to `docs/en/HomeAssistant.md`.
