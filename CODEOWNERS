@@ -1,0 +1,8 @@
+# Default owners
+* @Ebenhoeh80
+
+# Integration code
+/custom_components/zte_h186/ @Ebenhoeh80
+
+# CI and release
+/.github/ @Ebenhoeh80
